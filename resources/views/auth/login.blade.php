@@ -3,7 +3,7 @@
         <div class="w-full max-w-5xl mx-auto">
             <div class="bg-white rounded-2xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2 border border-emerald-100">
                 <div class="hidden md:block relative min-h-[520px] bg-slate-50">
-                    <img src="{{ asset('images/logoJS.png') }}" alt="Visuel" class="absolute inset-0 w-full h-full object-contain p-10" />
+                    <img src="{{ asset('images/LogoJS.png') }}" alt="Visuel" class="absolute inset-0 w-full h-full object-contain p-10" />
                     <div class="absolute inset-0 bg-gradient-to-br from-white/80 via-slate-50/70 to-emerald-50/70"></div>
                     <div class="relative z-10 h-full p-10 flex flex-col justify-between text-slate-800">
                         <div>
