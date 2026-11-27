@@ -1,0 +1,51 @@
+# 📜 Mémoire du Projet : Jésus Sauve RH (V1)
+
+Ce fichier sert de contexte permanent pour le développement du système RH de l'église Jésus Sauve. Il récapitule l'état actuel, les choix techniques et la vision du projet.
+
+## 🚀 État Actuel (Mai 2026)
+L'application est une solution de gestion RH multi-site et multi-département, pensée pour l'autonomie des campus locaux et la centralisation des données spirituelles.
+
+### 🛠️ Stack Technique
+- **Framework :** Laravel 13 (PHP 8.4)
+- **Authentification :** Laravel Breeze (Customisé pour Prénom/Nom)
+- **Frontend :** Blade Templates + Alpine.js
+- **Design :** Tailwind CSS (Style "Clean Enterprise" Émeraude/Mixte)
+- **Base de données :** MySQL (Structure Site -> Département -> Utilisateur)
+- **Utilitaires :** Maatwebsite/Excel (Imports/Exports), Chart.js (Statistiques)
+
+## 🏗️ Architecture & Rôles
+
+### Modèles de Données
+- **Country :** Table centralisée des pays (Sénégal, Canada, etc.).
+- **Site :** Campus ou église locale rattachée à un pays, avec logo personnalisable.
+- **DepartmentType :** Définit la catégorie (Louange, Intercession, Technique, etc.) et active des fonctionnalités spécifiques.
+- **Department :** Unité opérationnelle rattachée à un site et à un type.
+- **User (Membre) :** Rattaché à un site (obligatoire). L'assignation aux départements est facultative et se fait via sa fiche profil.
+- **PrayerWord :** Visions et Songes reçus par les membres du département Intercession.
+
+### Système de Permissions
+- **Super Admin :** Contrôle total global (tous les sites, tous les membres).
+- **Admin de Site :** Autonome sur son campus. Gère ses membres et ses départements uniquement.
+- **Responsable :** Accès restreint. Ne voit et ne gère que les membres de ses départements assignés.
+- **Fidèle (Membre) :** Rôle par défaut, accès à son profil personnel.
+
+## ✅ Fonctionnalités Implémentées
+- [x] **Gestion des Sites & Pays :** Liste priorisée (Siège en premier), modification et upload de logos.
+- [x] **Fiche Membre Statutaire :** Page dédiée pour modifier les infos, le rôle et l'affectation aux départements.
+- [x] **Import/Export Excel :** Exportation filtrée et importation sécurisée avec **prévisualisation** et **anti-doublons** (Nom/Prénom/Tel).
+- [x] **Dashboard Analytique :** Graphiques Chart.js (H/F), KPI dynamiques et isolation des données selon le rôle.
+- [x] **Module Intercession (V1) :** Saisie et consultation des Visions & Songes pour les membres du département.
+
+## 🎨 Identité Visuelle
+- **Style :** "Clean Enterprise". Mélange de sérieux (KPI carrés) et de modernité (Cartes très arrondies `rounded-3xl`).
+- **Sidebar :** Fermée par défaut, état mémorisé localement (`localStorage`).
+- **Code Couleur :** Émeraude (Structure), Ambre (Songes/Alertes), Indigo (Visions).
+
+## 🔮 Évolutions Futures (Idées)
+- [ ] Module Louange : Gestion du répertoire de chants et planning des répétitions.
+- [ ] Module Technique : Inventaire du matériel par site/département.
+- [ ] Suivi des présences (Pointage) commun à tous les départements.
+- [ ] Messagerie interne ou notifications par rôle.
+
+---
+*Dernière mise à jour : 29 Mai 2026 par Gemini CLI*

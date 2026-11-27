@@ -15,7 +15,13 @@ class Department extends Model
         'name',
         'description',
         'site_id',
+        'department_type_id',
     ];
+
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(DepartmentType::class, 'department_type_id');
+    }
 
     public function site(): BelongsTo
     {
