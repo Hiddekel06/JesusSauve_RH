@@ -9,7 +9,10 @@ use App\Models\Site;
 
 class MembersImport implements ToArray, WithHeadingRow
 {
-    public function array(array $rows)
+    /** Lignes normalisées, disponibles après Excel::import(). */
+    public array $rows = [];
+
+    public function array(array $rows): void
     {
         $data = [];
         $sites = Site::all();
@@ -51,7 +54,7 @@ class MembersImport implements ToArray, WithHeadingRow
             ];
         }
 
-        return $data;
+        $this->rows = $data;
     }
 
     private function normalizeString($string)

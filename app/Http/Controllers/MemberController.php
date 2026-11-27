@@ -174,7 +174,8 @@ class MemberController extends Controller
         ]);
 
         $import = new MembersImport();
-        $data = Excel::toArray($import, $request->file('file'))[0];
+        Excel::import($import, $request->file('file'));
+        $data = $import->rows;
 
         // Stocker en session pour la validation finale
         session(['import_data' => $data]);

@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -21,7 +22,7 @@ class MembersExport implements FromQuery, WithHeadings, WithMapping
         $this->user = $user;
     }
 
-    public function query()
+    public function query(): Builder
     {
         $query = User::query()->with('site', 'departments');
 
@@ -69,7 +70,7 @@ class MembersExport implements FromQuery, WithHeadings, WithMapping
         ];
     }
 
-    public function map($member): array
+    public function map(mixed $member): array
     {
         return [
             $member->id,
