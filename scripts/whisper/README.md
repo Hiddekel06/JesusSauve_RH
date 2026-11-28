@@ -11,8 +11,8 @@ envoyé à un service extérieur.
 
    ```bash
    python -m venv scripts/whisper/.venv
-   # Windows
-   scripts\whisper\.venv\Scripts\pip install -r scripts/whisper/requirements.txt
+   # Windows (passer par "python -m pip" : pip.exe peut être bloqué par Smart App Control)
+   scripts\whisper\.venv\Scripts\python -m pip install -r scripts/whisper/requirements.txt
    # Linux
    scripts/whisper/.venv/bin/pip install -r scripts/whisper/requirements.txt
    ```
@@ -23,7 +23,8 @@ envoyé à un service extérieur.
 
    ```env
    # Windows
-   WHISPER_PYTHON="C:\Mes projets\JesusSauve_RH\scripts\whisper\.venv\Scripts\python.exe"
+   # Windows : barres obliques "/" (les "\" entre guillemets cassent le fichier .env)
+   WHISPER_PYTHON="C:/Mes projets/JesusSauve_RH/scripts/whisper/.venv/Scripts/python.exe"
    # Linux
    WHISPER_PYTHON=/var/www/jesussauve_rh/scripts/whisper/.venv/bin/python
    ```
