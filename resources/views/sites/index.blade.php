@@ -40,7 +40,7 @@
                             @if($site->logo_path)
                                 <img src="{{ asset('storage/' . $site->logo_path) }}" class="w-full h-full object-contain scale-110" alt="Logo">
                             @else
-                                <img src="{{ asset('images/logoJS.png') }}" class="w-full h-full object-contain scale-110" alt="Logo par défaut">
+                                <img src="{{ asset('images/LogoJS.png') }}" class="w-full h-full object-contain scale-110" alt="Logo par défaut">
                             @endif
                         </div>
                         <div class="flex gap-2">

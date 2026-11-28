@@ -13,7 +13,7 @@
                     @if($site->logo_path)
                         <img src="{{ asset('storage/' . $site->logo_path) }}" class="w-full h-full object-contain scale-110" alt="Logo">
                     @else
-                        <img src="{{ asset('images/logoJS.png') }}" class="w-full h-full object-contain scale-110" alt="Logo par défaut">
+                        <img src="{{ asset('images/LogoJS.png') }}" class="w-full h-full object-contain scale-110" alt="Logo par défaut">
                     @endif
                 </div>
                 <div class="text-left">
@@ -73,6 +73,15 @@
                                 Ouvrir le module
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                             </a>
+                            @endif
+
+                            @if($dept->hasFeature(config('testimonies.feature')))
+                                @can('testimonies.access', $dept)
+                                <a href="{{ route('testimonies.dashboard', $dept) }}" class="text-[10px] font-black text-emerald-600 hover:text-emerald-700 uppercase tracking-widest flex items-center gap-1 transition-all">
+                                    Témoignages
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </a>
+                                @endcan
                             @endif
                         </div>
                     </div>

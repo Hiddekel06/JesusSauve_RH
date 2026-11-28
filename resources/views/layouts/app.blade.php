@@ -39,7 +39,7 @@
                 <div class="h-16 flex items-center px-4 border-b border-white/10 shrink-0">
                     <div class="flex items-center gap-3 overflow-hidden">
                         <div class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center shrink-0">
-                            <img src="{{ asset('images/logoJS.png') }}" class="w-8 h-8 object-contain brightness-0 invert" alt="JS">
+                            <img src="{{ asset('images/LogoJS.png') }}" class="w-8 h-8 object-contain brightness-0 invert" alt="JS">
                         </div>
                         <span x-show="sidebarOpen" x-transition:enter="delay-150" class="font-bold text-lg whitespace-nowrap text-white">JesusSauve RH</span>
                     </div>
@@ -70,6 +70,14 @@
                         <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                         <span x-show="sidebarOpen" class="font-medium text-sm">Départements</span>
                     </a>
+
+                    <!-- Module Témoignages (membres du département Médias) -->
+                    @foreach ($testimonyDepartments ?? [] as $mediaDept)
+                        <a href="{{ route('testimonies.dashboard', $mediaDept) }}" title="Témoignages · {{ $mediaDept->name }}" class="flex items-center gap-3 p-3 rounded-xl transition-all {{ request()->routeIs('testimonies.*') && (int) request()->route('department')?->id === $mediaDept->id ? 'bg-emerald-600/40 text-white shadow-sm' : 'hover:bg-emerald-700/40 text-emerald-100' }}">
+                            <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                            <span x-show="sidebarOpen" class="font-medium text-sm whitespace-nowrap">Témoignages{{ count($testimonyDepartments) > 1 ? ' · '.$mediaDept->name : '' }}</span>
+                        </a>
+                    @endforeach
                 </nav>
 
                 <!-- Sidebar Footer -->
