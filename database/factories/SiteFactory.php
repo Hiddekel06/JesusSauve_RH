@@ -19,7 +19,7 @@ class SiteFactory extends Factory
     {
         return [
             'name' => fake()->city() . ' Church',
-            'country' => 'France',
+            'country_id' => null,
             'address' => fake()->address(),
             'is_headquarters' => false,
         ];

@@ -12,6 +12,7 @@ use Illuminate\Notifications\Notifiable;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['first_name', 'last_name', 'email', 'password', 'phone', 'gender', 'birth_date', 'site_id', 'role'])]
 #[Hidden(['password', 'remember_token'])]
@@ -29,6 +30,22 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(Department::class)
             ->withTimestamps();
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
+    /** Un ouvrier est un membre rattaché à au moins un département. */
+    public function isWorker(): bool
+    {
+        return $this->departments()->exists();
     }
 
     public function getFullNameAttribute(): string

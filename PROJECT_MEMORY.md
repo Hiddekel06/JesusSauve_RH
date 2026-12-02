@@ -36,6 +36,16 @@ L'application est une solution de gestion RH multi-site et multi-département, p
 - [x] **Dashboard Analytique :** Graphiques Chart.js (H/F), KPI dynamiques et isolation des données selon le rôle.
 - [x] **Module Intercession (V1) :** Saisie et consultation des Visions & Songes pour les membres du département.
 
+## ⏱️ Module Pointage (tous les ouvriers) — Décembre 2026
+Un « ouvrier » = un membre rattaché à au moins un département. Pointage **par site** (une seule fois, visible par chaque responsable de ses départements).
+- **Scan :** un QR code fixe par site (affiche imprimable) → `/pointage/scan/{jeton}` → bouton « Pointer mon entrée / ma sortie ». Le serveur décide entrée/sortie.
+- **GPS :** position demandée au moment du scan ; refus si hors du rayon du site, précision insuffisante ou position absente. **Chaque refus est journalisé** (`attendance_attempts`, onglet « Refus »).
+- **Horaires** (`attendance_schedules`, par site, éventuellement par département) : servent à signaler **retards** (au-delà de la tolérance) et **absences** (calculées, jamais stockées).
+- **Sortie oubliée :** les entrées encore ouvertes d'un jour précédent passent en `forgotten` (à chaque scan/écran + `php artisan pointage:fermer-oublis`, planifiée toutes les heures). Le responsable corrige avec un motif obligatoire.
+- **Rôles :** ouvrier → « Mon pointage » ; responsable → ses départements ; admin de site → son site + paramètres du site ; super admin → tout.
+- **Production :** HTTPS obligatoire (sinon le navigateur bloque la géolocalisation) ; imprimer l'affiche depuis l'URL de production.
+- **Code :** `app/Services/Attendance/`, `app/Http/Controllers/Attendance/`, `resources/views/attendance/`, `config/attendance.php`.
+
 ## 🎨 Identité Visuelle
 - **Style :** "Clean Enterprise". Mélange de sérieux (KPI carrés) et de modernité (Cartes très arrondies `rounded-3xl`).
 - **Sidebar :** Fermée par défaut, état mémorisé localement (`localStorage`).

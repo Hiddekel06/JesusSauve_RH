@@ -5,6 +5,10 @@ use App\Http\Controllers\SiteController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\IntercessionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Attendance\MyAttendanceController;
+use App\Http\Controllers\Attendance\ScanController;
+use App\Http\Controllers\Attendance\SiteSettingsController;
+use App\Http\Controllers\Attendance\TeamAttendanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,6 +38,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Module Intercession
     Route::get('/intercession/{department}', [IntercessionController::class, 'index'])->name('intercession.index');
     Route::post('/intercession/{department}', [IntercessionController::class, 'store'])->name('intercession.store');
+
+    // Module Pointage
+    Route::prefix('pointage')->name('attendance.')->group(function () {
+        Route::get('/', [MyAttendanceController::class, 'index'])->name('mine');
+        Route::get('/scan/{token}', [ScanController::class, 'show'])->name('scan');
+        Route::post('/scan/{token}', [ScanController::class, 'store'])->middleware('throttle:20,1')->name('scan.store');
+
+        Route::get('/equipe', [TeamAttendanceController::class, 'today'])->name('team');
+        Route::get('/historique', [TeamAttendanceController::class, 'history'])->name('history');
+        Route::get('/ouvriers/{worker}', [TeamAttendanceController::class, 'worker'])->name('worker');
+        Route::get('/refus', [TeamAttendanceController::class, 'attempts'])->name('attempts');
+        Route::get('/export', [TeamAttendanceController::class, 'export'])->name('export');
+        Route::post('/manuel', [TeamAttendanceController::class, 'store'])->name('store');
+        Route::patch('/pointages/{attendance}', [TeamAttendanceController::class, 'update'])->name('update');
+
+        Route::get('/sites', [SiteSettingsController::class, 'index'])->name('sites');
+        Route::get('/sites/{site}', [SiteSettingsController::class, 'edit'])->name('sites.edit');
+        Route::put('/sites/{site}', [SiteSettingsController::class, 'update'])->name('sites.update');
+        Route::post('/sites/{site}/qr', [SiteSettingsController::class, 'regenerate'])->name('sites.regenerate');
+        Route::get('/sites/{site}/affiche', [SiteSettingsController::class, 'poster'])->name('sites.poster');
+        Route::post('/sites/{site}/horaires', [SiteSettingsController::class, 'storeSchedule'])->name('schedules.store');
+        Route::put('/horaires/{schedule}', [SiteSettingsController::class, 'updateSchedule'])->name('schedules.update');
+        Route::delete('/horaires/{schedule}', [SiteSettingsController::class, 'destroySchedule'])->name('schedules.destroy');
+    });
 });
 
 Route::middleware('auth')->group(function () {
