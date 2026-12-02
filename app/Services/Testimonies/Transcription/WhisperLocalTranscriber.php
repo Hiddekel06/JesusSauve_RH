@@ -26,7 +26,9 @@ class WhisperLocalTranscriber implements Transcriber
 
         try {
             $result = Process::timeout($config['timeout'])
-                ->env(['PYTHONIOENCODING' => 'utf-8', 'PYTHONUTF8' => '1'])
+                // HF_HUB_DISABLE_XET : le téléchargement "Xet" des modèles se bloque sur certains
+                // postes Windows (contrôle d'applications) ; le mode HTTP classique fonctionne.
+                ->env(['PYTHONIOENCODING' => 'utf-8', 'PYTHONUTF8' => '1', 'HF_HUB_DISABLE_XET' => '1'])
                 ->run($command);
         } catch (\Throwable $e) {
             throw new TranscriptionException(
