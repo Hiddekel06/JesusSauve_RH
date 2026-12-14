@@ -76,14 +76,14 @@
             {{-- Barre latérale --}}
             <aside id="sidebar"
                    :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
-                   class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col border-r border-gray-200/80 bg-white transition-[transform,width] duration-200 ease-out lg:w-64 lg:translate-x-0">
-                <div class="flex h-16 shrink-0 items-center gap-3 px-5">
-                    <img src="{{ asset('images/LogoJS.png') }}" class="h-9 w-9 shrink-0 object-contain" alt="Jésus Sauve">
+                   class="sidebar-bg fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col shadow-xl shadow-black/10 transition-[transform,width] duration-200 ease-out lg:w-64 lg:translate-x-0 lg:shadow-none">
+                <div class="flex h-[4.5rem] shrink-0 items-center gap-3 px-4">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm"><img src="{{ asset('images/LogoJS.png') }}" class="h-8 w-8 object-contain" alt="Jésus Sauve"></span>
                     <div class="sb-label leading-tight">
-                        <p class="text-sm font-semibold text-gray-900">Jésus Sauve</p>
-                        <p class="text-xs text-gray-500">Ressources humaines</p>
+                        <p class="text-sm font-semibold text-white">Jésus Sauve</p>
+                        <p class="text-xs text-white/50">Ressources humaines</p>
                     </div>
-                    <button type="button" @click="mobileOpen = false" class="btn-ghost btn-icon ml-auto lg:hidden" aria-label="Fermer le menu">
+                    <button type="button" @click="mobileOpen = false" class="btn-icon ml-auto text-white/70 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Fermer le menu">
                         <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
@@ -92,7 +92,7 @@
                     @foreach($sections as $sectionName => $items)
                         @continue(empty($items))
                         <div class="space-y-1">
-                            <p class="sb-section section-title px-3 pb-1">{{ $sectionName }}</p>
+                            <p class="sb-section nav-section">{{ $sectionName }}</p>
                             @foreach($items as [$label, $url, $icon, $active])
                                 <a href="{{ $url }}" title="{{ $label }}" class="nav-item {{ $active ? 'nav-item-active' : '' }}">
                                     <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons[$icon] }}"/></svg>
@@ -103,7 +103,7 @@
                     @endforeach
                 </nav>
 
-                <div class="hidden shrink-0 border-t border-gray-100 p-3 lg:block">
+                <div class="hidden shrink-0 border-t border-white/10 p-3 lg:block">
                     <button type="button" @click="toggleCollapsed()" class="nav-item w-full" title="Réduire / agrandir le menu">
                         <svg class="sb-collapse-icon transition-transform" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5"/></svg>
                         <span class="sb-label">Réduire le menu</span>
@@ -113,7 +113,7 @@
 
             {{-- Contenu --}}
             <div id="main" class="flex min-h-screen flex-col transition-[padding] duration-200 ease-out lg:pl-64">
-                <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-gray-200/80 bg-white/80 px-4 backdrop-blur sm:px-6 lg:px-8">
+                <header class="sticky top-0 z-30 flex h-[4.5rem] shrink-0 items-center gap-3 border-b border-gray-200/70 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
                     <button type="button" @click="mobileOpen = true" class="btn-ghost btn-icon -ml-2 lg:hidden" aria-label="Ouvrir le menu">
                         <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
                     </button>
@@ -126,7 +126,7 @@
                         <form action="{{ route('members.index') }}" method="GET" class="relative hidden w-full max-w-sm sm:block">
                             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
                             <input type="search" name="search" value="{{ request()->routeIs('members.index') ? request('search') : '' }}" placeholder="Rechercher un membre…"
-                                   class="block w-full rounded-lg border-0 bg-gray-100/80 py-2 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-500 focus:bg-white focus:ring-2 focus:ring-brand-500/30">
+                                   class="block w-full rounded-xl border-0 bg-gray-100/80 py-2.5 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-500 focus:bg-white focus:ring-2 focus:ring-brand-500/30">
                         </form>
                     @endif
 
@@ -138,7 +138,7 @@
                                         <span class="block text-sm font-medium leading-tight text-gray-900">{{ $authUser->full_name }}</span>
                                         <span class="block text-xs leading-tight text-gray-500">{{ $authUser->roleLabel() }}</span>
                                     </span>
-                                    <span class="avatar bg-brand-50 text-brand-700">{{ $authUser->initials() }}</span>
+                                    <span class="avatar from-brand-500 to-brand-700 text-white">{{ $authUser->initials() }}</span>
                                 </button>
                             </x-slot>
 
