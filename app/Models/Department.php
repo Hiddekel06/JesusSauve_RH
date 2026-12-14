@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Department extends Model
 {
@@ -32,5 +33,26 @@ class Department extends Model
     {
         return $this->belongsToMany(User::class)
             ->withTimestamps();
+    }
+
+    /** Le type du département active-t-il cette fonctionnalité (ex. "testimonies") ? */
+    public function hasFeature(string $feature): bool
+    {
+        return in_array($feature, $this->type?->features ?? [], true);
+    }
+
+    public function testimonies(): HasMany
+    {
+        return $this->hasMany(Testimony::class);
+    }
+
+    public function testimonyCategories(): HasMany
+    {
+        return $this->hasMany(TestimonyCategory::class)->orderBy('position')->orderBy('name');
+    }
+
+    public function whatsappImports(): HasMany
+    {
+        return $this->hasMany(WhatsappImport::class);
     }
 }

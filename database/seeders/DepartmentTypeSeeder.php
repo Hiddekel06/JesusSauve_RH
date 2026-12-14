@@ -29,7 +29,7 @@ class DepartmentTypeSeeder extends Seeder
                 'name' => 'Technique & Média',
                 'slug' => 'media-tech',
                 'description' => 'Gestion du matériel audio/vidéo et de la diffusion.',
-                'features' => ['attendance', 'inventory', 'planning'],
+                'features' => ['attendance', 'inventory', 'planning', 'testimonies'],
             ],
             [
                 'name' => 'Intercession',

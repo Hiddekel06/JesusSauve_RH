@@ -66,7 +66,7 @@
                         @if($logoSite && $logoSite->logo_path)
                             <img src="{{ asset('storage/' . $logoSite->logo_path) }}" class="w-full h-full object-contain scale-110" alt="Logo">
                         @else
-                            <img src="{{ asset('images/logoJS.png') }}" class="w-full h-full object-contain scale-110" alt="Logo">
+                            <img src="{{ asset('images/LogoJS.png') }}" class="w-full h-full object-contain scale-110" alt="Logo">
                         @endif
                     </div>
                 </div>

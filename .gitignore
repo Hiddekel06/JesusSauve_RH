@@ -26,3 +26,4 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /.playwright-mcp
+/scripts/whisper/.venv

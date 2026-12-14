@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             CountrySeeder::class,
             DepartmentTypeSeeder::class,
             AdminUserSeeder::class,
+            MediaDepartmentSeeder::class,
         ]);
     }
 }

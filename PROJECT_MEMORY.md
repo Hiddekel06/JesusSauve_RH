@@ -6,12 +6,12 @@ Ce fichier sert de contexte permanent pour le développement du système RH de l
 L'application est une solution de gestion RH multi-site et multi-département, pensée pour l'autonomie des campus locaux et la centralisation des données spirituelles.
 
 ### 🛠️ Stack Technique
-- **Framework :** Laravel 13 (PHP 8.4)
+- **Framework :** Laravel 13 (PHP 8.4 / 8.5)
 - **Authentification :** Laravel Breeze (Customisé pour Prénom/Nom)
 - **Frontend :** Blade Templates + Alpine.js
 - **Design :** Tailwind CSS (Style "Clean Enterprise" Émeraude/Mixte)
 - **Base de données :** MySQL (Structure Site -> Département -> Utilisateur)
-- **Utilitaires :** Maatwebsite/Excel (Imports/Exports), Chart.js (Statistiques)
+- **Utilitaires :** Maatwebsite/Excel 4 (Imports/Exports), DomPDF (PDF), Chart.js (Statistiques), faster-whisper (transcription)
 
 ## 🏗️ Architecture & Rôles
 
@@ -45,6 +45,15 @@ Un « ouvrier » = un membre rattaché à au moins un département. Pointage **p
 - **Rôles :** ouvrier → « Mon pointage » ; responsable → ses départements ; admin de site → son site + paramètres du site ; super admin → tout.
 - **Production :** HTTPS obligatoire (sinon le navigateur bloque la géolocalisation) ; imprimer l'affiche depuis l'URL de production.
 - **Code :** `app/Services/Attendance/`, `app/Http/Controllers/Attendance/`, `resources/views/attendance/`, `config/attendance.php`.
+## 🎙️ Module Témoignages (département Médias) — Novembre 2026
+Activé par la fonctionnalité `testimonies` du type « Technique & Média ». Un seul département « Médias » (au siège) pour toute l'église, créé par `MediaDepartmentSeeder`.
+- **Flux :** export WhatsApp (.zip) → `whatsapp_imports` → `whatsapp_messages` (bruts, dédoublonnés par empreinte) → **tri humain** → `testimonies` (+ `testimony_audios` transcrits par Whisper).
+- **Détection :** annonces « Azilar témoignage » + messages suivants du même expéditeur, vocaux, textes longs, mots-clés. Ce sont des suggestions, jamais des décisions.
+- **Statuts :** À vérifier → Validé → Archivé. Membres : importer, trier, corriger. Responsable/admin membre du département ou super admin : valider, archiver, supprimer, paramétrer.
+- **Whisper local :** `scripts/whisper/` (faster-whisper, Python), appelé en file d'attente. Texte brut conservé, correction manuelle à part.
+- **Exports :** recueil mensuel PDF (dompdf), Excel, audios .zip. Gros fichiers : `php artisan temoignages:import`.
+- **Confidentialité :** fichiers sur le disque privé (`storage/app/private/testimonies`), servis uniquement via des routes authentifiées.
+- **Code :** `app/Services/Testimonies/`, `app/Http/Controllers/Testimonies/`, `resources/views/testimonies/`, `config/testimonies.php`.
 
 ## 🎨 Identité Visuelle
 - **Style :** "Clean Enterprise". Mélange de sérieux (KPI carrés) et de modernité (Cartes très arrondies `rounded-3xl`).
