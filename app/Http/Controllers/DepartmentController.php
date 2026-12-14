@@ -19,7 +19,7 @@ class DepartmentController extends Controller
 
         // Vérification de permission : seul super_admin ou admin du site concerné
         $user = auth()->user();
-        if ($user->role !== 'super_admin' && $user->site_id != $validated['site_id']) {
+        if ($user->role !== 'super_admin' && ($user->role !== 'admin' || $user->site_id != $validated['site_id'])) {
             abort(403);
         }
 

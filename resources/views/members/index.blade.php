@@ -48,11 +48,9 @@
                 <label class="label" for="f-role">Rôle</label>
                 <select id="f-role" name="role" class="input">
                     <option value="">Tous les rôles</option>
-                    <option value="member" {{ request('role') === 'member' ? 'selected' : '' }}>Membre</option>
-                    <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Administrateur</option>
-                    <option value="deacon" {{ request('role') === 'deacon' ? 'selected' : '' }}>Diacre</option>
-                    <option value="pastor" {{ request('role') === 'pastor' ? 'selected' : '' }}>Pasteur</option>
-                    <option value="super_admin" {{ request('role') === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
+                    @foreach(\App\Models\User::ROLE_LABELS as $value => $label)
+                        <option value="{{ $value }}" @selected(request('role') === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
 

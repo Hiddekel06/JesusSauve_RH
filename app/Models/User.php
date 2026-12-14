@@ -51,6 +51,25 @@ class User extends Authenticatable
         return self::ROLE_LABELS[$this->role] ?? ucfirst((string) $this->role);
     }
 
+    /** Peut accéder à la gestion des membres (liste, fiches, import/export). */
+    public function canManageMembers(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin', 'responsible'], true);
+    }
+
+    /**
+     * Rôles que cet utilisateur peut attribuer : le super admin tous, l'admin de site tous
+     * sauf super admin, le responsable aucun (ses nouveaux membres sont « Membre »).
+     */
+    public function assignableRoles(): array
+    {
+        return match ($this->role) {
+            'super_admin' => self::ROLE_LABELS,
+            'admin' => array_diff_key(self::ROLE_LABELS, ['super_admin' => true]),
+            default => [],
+        };
+    }
+
     public function initials(): string
     {
         return mb_strtoupper(mb_substr((string) $this->first_name, 0, 1).mb_substr((string) $this->last_name, 0, 1));

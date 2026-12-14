@@ -70,6 +70,7 @@
                             <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 px-3 py-2.5 transition-colors hover:bg-gray-50 has-[:checked]:border-brand-300 has-[:checked]:bg-brand-50/50">
                                 <input type="checkbox" name="departments[]" value="{{ $dept->id }}"
                                     {{ $member->departments->contains($dept->id) ? 'checked' : '' }}
+                                    @disabled(! $editableDepartmentIds->contains($dept->id))
                                     class="checkbox">
                                 <span class="text-sm text-gray-700">{{ $dept->name }}</span>
                             </label>
@@ -92,16 +93,16 @@
                     <div class="card-body space-y-5">
                         <div>
                             <label class="label" for="m-role">Rôle</label>
-                            <select id="m-role" name="role" required class="input">
-                                <option value="member" {{ $member->role === 'member' ? 'selected' : '' }}>Membre</option>
-                                <option value="responsible" {{ $member->role === 'responsible' ? 'selected' : '' }}>Responsable</option>
-                                <option value="admin" {{ $member->role === 'admin' ? 'selected' : '' }}>Administrateur</option>
-                                @if(Auth::user()->role === 'super_admin')
-                                    <option value="super_admin" {{ $member->role === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
-                                @endif
-                                <option value="deacon" {{ $member->role === 'deacon' ? 'selected' : '' }}>Diacre</option>
-                                <option value="pastor" {{ $member->role === 'pastor' ? 'selected' : '' }}>Pasteur</option>
-                            </select>
+                            @if($assignableRoles)
+                                <select id="m-role" name="role" required class="input">
+                                    @foreach($assignableRoles as $value => $label)
+                                        <option value="{{ $value }}" @selected($member->role === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <p class="input bg-gray-50 text-gray-600">{{ $member->roleLabel() }}</p>
+                                <p class="hint">Seul un administrateur peut changer le rôle.</p>
+                            @endif
                         </div>
 
                         <div {{ Auth::user()->role !== 'super_admin' ? 'style=display:none' : '' }}>

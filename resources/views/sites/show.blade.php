@@ -20,7 +20,7 @@
                     <p class="page-subtitle truncate">{{ $site->address ? $site->address.', ' : '' }}{{ $site->country->name ?? 'Pays non défini' }}</p>
                 </div>
             </div>
-            @if(auth()->user()->role === 'super_admin' || auth()->user()->site_id == $site->id)
+            @if(auth()->user()->role === 'super_admin' || (auth()->user()->role === 'admin' && auth()->user()->site_id == $site->id))
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" @click="showDeptModal = true" class="btn-primary">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>

@@ -28,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Gestion des membres : super admin, admin de site, responsable.
+        Gate::define('members.manage', fn (User $user) => $user->canManageMembers());
+
         // Module Pointage
         Gate::define('attendance.team', fn (User $user) => AttendanceScope::canViewTeam($user));
         Gate::define('attendance.worker', fn (User $user, User $worker) => AttendanceScope::canViewTeam($user)

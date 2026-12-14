@@ -20,13 +20,16 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
-    Route::get('/members', [MemberController::class, 'index'])->name('members.index');
-    Route::post('/members', [MemberController::class, 'store'])->name('members.store');
-    Route::get('/members/export', [MemberController::class, 'export'])->name('members.export');
-    Route::post('/members/import-preview', [MemberController::class, 'importPreview'])->name('members.import-preview');
-    Route::post('/members/import-store', [MemberController::class, 'importStore'])->name('members.import-store');
-    Route::get('/members/{member}', [MemberController::class, 'show'])->name('members.show');
-    Route::put('/members/{member}', [MemberController::class, 'update'])->name('members.update');
+    // Membres : réservé au super admin, aux admins de site et aux responsables.
+    Route::middleware('can:members.manage')->group(function () {
+        Route::get('/members', [MemberController::class, 'index'])->name('members.index');
+        Route::post('/members', [MemberController::class, 'store'])->name('members.store');
+        Route::get('/members/export', [MemberController::class, 'export'])->name('members.export');
+        Route::post('/members/import-preview', [MemberController::class, 'importPreview'])->name('members.import-preview');
+        Route::post('/members/import-store', [MemberController::class, 'importStore'])->name('members.import-store');
+        Route::get('/members/{member}', [MemberController::class, 'show'])->name('members.show');
+        Route::put('/members/{member}', [MemberController::class, 'update'])->name('members.update');
+    });
 
     Route::get('/sites', [SiteController::class, 'index'])->name('sites.index');
     Route::post('/sites', [SiteController::class, 'store'])->name('sites.store');

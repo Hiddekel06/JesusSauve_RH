@@ -31,14 +31,15 @@
                     </div>
                     <div>
                         <label class="label">Rôle</label>
-                        <select name="role" required class="input">
-                            <option value="member">Membre</option>
-                            <option value="responsible">Responsable</option>
-                            <option value="admin">Administrateur</option>
-                            @if(Auth::user()->role === 'super_admin')<option value="super_admin">Super Admin</option>@endif
-                            <option value="deacon">Diacre</option>
-                            <option value="pastor">Pasteur</option>
-                        </select>
+                        @if(Auth::user()->assignableRoles())
+                            <select name="role" required class="input">
+                                @foreach(Auth::user()->assignableRoles() as $value => $label)
+                                    <option value="{{ $value }}" @selected($value === 'member')>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <p class="input bg-gray-50 text-gray-600">Membre</p>
+                        @endif
                     </div>
                     <div>
                         <label class="label">Mot de passe par défaut</label>
