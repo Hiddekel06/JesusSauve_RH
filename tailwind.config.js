@@ -1,4 +1,5 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
+import colors from 'tailwindcss/colors';
 import forms from '@tailwindcss/forms';
 
 /** @type {import('tailwindcss').Config} */
@@ -12,7 +13,16 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Inter', ...defaultTheme.fontFamily.sans],
+            },
+            colors: {
+                // Une seule couleur d'accent (le vert Jésus Sauve) et des gris neutres.
+                brand: colors.emerald,
+                gray: colors.zinc,
+            },
+            boxShadow: {
+                card: '0 1px 2px 0 rgb(24 24 27 / 0.04), 0 1px 3px 0 rgb(24 24 27 / 0.03)',
+                pop: '0 10px 30px -10px rgb(24 24 27 / 0.20)',
             },
         },
     },

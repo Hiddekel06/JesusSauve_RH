@@ -1,65 +1,69 @@
-<x-app-layout>
-    <x-attendance.nav title="Pointages refusés" subtitle="Chaque tentative refusée (hors zone, GPS imprécis, QR invalide…) est journalisée ici." />
+<x-app-layout title="Pointages refusés">
+    <x-attendance.nav title="Pointages refusés" subtitle="Chaque tentative refusée (hors zone, GPS imprécis, QR invalide…) est conservée ici." />
 
-    <form method="GET" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6 flex flex-wrap items-end gap-3">
-        <label class="text-xs font-semibold text-gray-500">Motif
-            <select name="reason" class="mt-1 block rounded-xl border-gray-200 text-sm">
+    <form method="GET" class="filters">
+        <div>
+            <label class="label" for="f-reason">Motif</label>
+            <select id="f-reason" name="reason" class="input">
                 <option value="">Tous</option>
                 @foreach(config('attendance.attempt_reasons') as $key => $label)
                     <option value="{{ $key }}" @selected(request('reason') === $key)>{{ $label }}</option>
                 @endforeach
             </select>
-        </label>
+        </div>
         @if($sites->count() > 1)
-            <label class="text-xs font-semibold text-gray-500">Site
-                <select name="site_id" class="mt-1 block rounded-xl border-gray-200 text-sm">
+            <div>
+                <label class="label" for="f-site">Site</label>
+                <select id="f-site" name="site_id" class="input">
                     <option value="">Tous</option>
                     @foreach($sites as $s)
                         <option value="{{ $s->id }}" @selected($siteId == $s->id)>{{ $s->name }}</option>
                     @endforeach
                 </select>
-            </label>
+            </div>
         @endif
-        <button class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Filtrer</button>
+        <button class="btn-primary">Filtrer</button>
     </form>
 
-    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="min-w-full text-sm">
-                <thead class="bg-gray-50 text-[10px] uppercase tracking-widest text-gray-500">
+    <div class="card overflow-hidden">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
                     <tr>
-                        <th class="px-5 py-3 text-left">Date</th>
-                        <th class="px-5 py-3 text-left">Ouvrier</th>
-                        <th class="px-5 py-3 text-left">Site</th>
-                        <th class="px-5 py-3 text-left">Action</th>
-                        <th class="px-5 py-3 text-left">Motif</th>
-                        <th class="px-5 py-3 text-right">Distance</th>
-                        <th class="px-5 py-3 text-right">Précision</th>
-                        <th class="px-5 py-3 text-left">Carte</th>
+                        <th>Date</th>
+                        <th>Ouvrier</th>
+                        <th>Site</th>
+                        <th>Action</th>
+                        <th>Motif</th>
+                        <th class="!text-right">Distance</th>
+                        <th class="!text-right">Précision</th>
+                        <th></th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-50">
+                <tbody>
                     @forelse($attempts as $attempt)
                         <tr>
-                            <td class="px-5 py-3 whitespace-nowrap">{{ $attempt->created_at->timezone($attempt->site?->tz() ?? config('attendance.default_timezone'))->format('d/m/Y H:i') }}</td>
-                            <td class="px-5 py-3 font-semibold">{{ $attempt->user?->full_name ?? '—' }}</td>
-                            <td class="px-5 py-3">{{ $attempt->site?->name ?? '—' }}</td>
-                            <td class="px-5 py-3">{{ ['in' => 'Entrée', 'out' => 'Sortie'][$attempt->action] ?? '—' }}</td>
-                            <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-red-50 text-red-600">{{ $attempt->reasonLabel() }}</span></td>
-                            <td class="px-5 py-3 text-right">{{ $attempt->distance !== null ? number_format($attempt->distance, 0, ',', ' ').' m' : '—' }}</td>
-                            <td class="px-5 py-3 text-right">{{ $attempt->accuracy !== null ? '±'.$attempt->accuracy.' m' : '—' }}</td>
-                            <td class="px-5 py-3">
+                            <td class="whitespace-nowrap text-gray-500">{{ $attempt->created_at->timezone($attempt->site?->tz() ?? config('attendance.default_timezone'))->format('d/m/Y H:i') }}</td>
+                            <td class="font-medium text-gray-900">{{ $attempt->user?->full_name ?? '—' }}</td>
+                            <td>{{ $attempt->site?->name ?? '—' }}</td>
+                            <td>{{ ['in' => 'Entrée', 'out' => 'Sortie'][$attempt->action] ?? '—' }}</td>
+                            <td><span class="badge-red">{{ $attempt->reasonLabel() }}</span></td>
+                            <td class="text-right">{{ $attempt->distance !== null ? number_format($attempt->distance, 0, ',', ' ').' m' : '—' }}</td>
+                            <td class="text-right">{{ $attempt->accuracy !== null ? '±'.$attempt->accuracy.' m' : '—' }}</td>
+                            <td class="text-right">
                                 @if($attempt->latitude !== null)
-                                    <a href="https://www.google.com/maps?q={{ $attempt->latitude }},{{ $attempt->longitude }}" target="_blank" rel="noopener" class="text-xs font-bold text-emerald-600 hover:underline">Voir</a>
+                                    <a href="https://www.google.com/maps?q={{ $attempt->latitude }},{{ $attempt->longitude }}" target="_blank" rel="noopener" class="btn-ghost btn-sm">Carte</a>
                                 @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-5 py-10 text-center text-gray-400">Aucun pointage refusé.</td></tr>
+                        <tr><td colspan="8" class="empty">Aucun pointage refusé.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        @if($attempts->hasPages())
+            <div class="card-footer">{{ $attempts->links() }}</div>
+        @endif
     </div>
-    <div class="mt-4">{{ $attempts->links() }}</div>
 </x-app-layout>

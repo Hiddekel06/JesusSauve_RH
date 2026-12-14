@@ -7,6 +7,9 @@ use Illuminate\View\View;
 
 class AppLayout extends Component
 {
+    /** @param  string|null  $title  titre affiché dans l'onglet du navigateur */
+    public function __construct(public ?string $title = null) {}
+
     /**
      * Get the view / contents that represents the component.
      */

@@ -37,6 +37,25 @@ class User extends Authenticatable
         return $this->hasMany(Attendance::class);
     }
 
+    public const ROLE_LABELS = [
+        'super_admin' => 'Super admin',
+        'admin' => 'Admin de site',
+        'responsible' => 'Responsable',
+        'pastor' => 'Pasteur',
+        'deacon' => 'Diacre',
+        'member' => 'Membre',
+    ];
+
+    public function roleLabel(): string
+    {
+        return self::ROLE_LABELS[$this->role] ?? ucfirst((string) $this->role);
+    }
+
+    public function initials(): string
+    {
+        return mb_strtoupper(mb_substr((string) $this->first_name, 0, 1).mb_substr((string) $this->last_name, 0, 1));
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin';

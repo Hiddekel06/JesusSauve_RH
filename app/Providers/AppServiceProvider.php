@@ -41,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', function ($view) {
             $user = Auth::user();
             $view->with('testimonyDepartments', $user ? self::testimonyDepartmentsFor($user) : collect());
+            $view->with('intercessionDepartments', $user ? self::intercessionDepartmentsFor($user) : collect());
         });
     }
 
@@ -68,6 +69,18 @@ class AppServiceProvider extends ServiceProvider
 
             return in_array($user->role, ['super_admin', 'admin', 'responsible'], true);
         });
+    }
+
+    /** Départements d'intercession accessibles (lien dans la barre latérale). */
+    public static function intercessionDepartmentsFor(User $user)
+    {
+        $query = Department::with('site')->whereHas('type', fn ($q) => $q->where('slug', 'intercession'));
+
+        if ($user->role !== 'super_admin') {
+            $query->whereHas('users', fn ($q) => $q->whereKey($user->id));
+        }
+
+        return $query->orderBy('name')->get();
     }
 
     public static function testimonyDepartmentsFor(User $user)

@@ -1,37 +1,41 @@
 {{-- Choix de période (mois ou dates) + filtres site/département facultatifs. --}}
-<form method="GET" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6 flex flex-wrap items-end gap-3">
-    <label class="text-xs font-semibold text-gray-500">Du
-        <input type="date" name="from" value="{{ $from->toDateString() }}" class="mt-1 block rounded-xl border-gray-200 text-sm">
-    </label>
-    <label class="text-xs font-semibold text-gray-500">Au
-        <input type="date" name="to" value="{{ $to->toDateString() }}" class="mt-1 block rounded-xl border-gray-200 text-sm">
-    </label>
+<form method="GET" class="filters">
+    <div>
+        <label class="label" for="pf-from">Du</label>
+        <input id="pf-from" type="date" name="from" value="{{ $from->toDateString() }}" class="input">
+    </div>
+    <div>
+        <label class="label" for="pf-to">Au</label>
+        <input id="pf-to" type="date" name="to" value="{{ $to->toDateString() }}" class="input">
+    </div>
     @isset($sites)
         @if($sites->count() > 1)
-            <label class="text-xs font-semibold text-gray-500">Site
-                <select name="site_id" class="mt-1 block rounded-xl border-gray-200 text-sm">
+            <div>
+                <label class="label" for="pf-site">Site</label>
+                <select id="pf-site" name="site_id" class="input">
                     <option value="">Tous</option>
                     @foreach($sites as $s)
                         <option value="{{ $s->id }}" @selected($siteId == $s->id)>{{ $s->name }}</option>
                     @endforeach
                 </select>
-            </label>
+            </div>
         @endif
     @endisset
     @isset($departments)
-        <label class="text-xs font-semibold text-gray-500">Département
-            <select name="department_id" class="mt-1 block rounded-xl border-gray-200 text-sm">
+        <div>
+            <label class="label" for="pf-dept">Département</label>
+            <select id="pf-dept" name="department_id" class="input">
                 <option value="">Tous</option>
                 @foreach($departments as $d)
                     <option value="{{ $d->id }}" @selected($departmentId == $d->id)>{{ $d->name }}@if(($sites ?? collect())->count() > 1) ({{ $d->site->name }})@endif</option>
                 @endforeach
             </select>
-        </label>
+        </div>
     @endisset
-    <button class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Afficher</button>
+    <button class="btn-primary">Afficher</button>
     @php $prev = $from->subMonthNoOverflow()->startOfMonth(); $next = $from->addMonthNoOverflow()->startOfMonth(); @endphp
-    <div class="flex gap-1 ml-auto text-sm">
-        <a href="{{ request()->fullUrlWithQuery(['from' => $prev->toDateString(), 'to' => $prev->endOfMonth()->toDateString()]) }}" class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50">← {{ $prev->locale('fr')->isoFormat('MMM') }}</a>
-        <a href="{{ request()->fullUrlWithQuery(['from' => $next->toDateString(), 'to' => $next->endOfMonth()->toDateString()]) }}" class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50">{{ $next->locale('fr')->isoFormat('MMM') }} →</a>
+    <div class="ml-auto flex gap-1">
+        <a href="{{ request()->fullUrlWithQuery(['from' => $prev->toDateString(), 'to' => $prev->endOfMonth()->toDateString()]) }}" class="btn-ghost btn-sm">← {{ ucfirst($prev->locale('fr')->isoFormat('MMM')) }}</a>
+        <a href="{{ request()->fullUrlWithQuery(['from' => $next->toDateString(), 'to' => $next->endOfMonth()->toDateString()]) }}" class="btn-ghost btn-sm">{{ ucfirst($next->locale('fr')->isoFormat('MMM')) }} →</a>
     </div>
 </form>

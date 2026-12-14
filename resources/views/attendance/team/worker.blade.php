@@ -1,6 +1,6 @@
-<x-app-layout>
-    <a href="{{ route('attendance.history', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}" class="inline-flex items-center gap-2 text-sm font-bold text-emerald-600 hover:text-emerald-700 mb-4">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7 7-7"/></svg>
+<x-app-layout :title="$worker->full_name">
+    <a href="{{ route('attendance.history', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}" class="back-link">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
         Retour à l'historique
     </a>
 

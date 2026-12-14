@@ -1,158 +1,151 @@
-<x-app-layout>
-    <div x-data="{ 
-        showModal: false, 
+<x-app-layout title="Sites">
+    <div x-data="{
+        showModal: false,
         showEditModal: false,
         editingSite: { id: '', name: '', country_id: '', address: '', is_headquarters: false }
-    }" class="space-y-8">
-        <!-- Header -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">Gestion des Sites</h1>
-                <p class="text-sm text-gray-600 mt-1">Gérez les différents lieux et campus de l'église.</p>
-            </div>
+    }">
+        <x-page-header title="Sites" subtitle="Les lieux et campus de l'église.">
             @if(auth()->user()->role === 'super_admin')
-            <button @click="showModal = true" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold shadow-sm hover:bg-emerald-700 transition-all flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Créer un site
-            </button>
+                <x-slot name="actions">
+                    <button type="button" @click="showModal = true" class="btn-primary">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                        Créer un site
+                    </button>
+                </x-slot>
             @endif
-        </div>
+        </x-page-header>
 
-        @if (session('status') === 'site-created')
-            <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)" class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl relative mb-4">
-                Site créé avec succès !
-            </div>
-        @endif
+        <x-flash :messages="[
+            'site-created' => 'Site créé avec succès.',
+            'site-updated' => 'Site mis à jour avec succès.',
+        ]" />
 
-        @if (session('status') === 'site-updated')
-            <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)" class="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-xl relative mb-4">
-                Site mis à jour avec succès !
-            </div>
-        @endif
-
-        <!-- Sites Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             @foreach($sites as $site)
-            <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition-all overflow-hidden group">
-                <div class="p-6">
-                    <div class="flex items-start justify-between">
-                        <div class="w-16 h-16 bg-white border border-emerald-100 rounded-2xl flex items-center justify-center overflow-hidden shadow-sm p-0.5">
+            <div class="card flex flex-col transition-colors hover:border-gray-300">
+                <div class="flex-1 p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white p-1">
                             @if($site->logo_path)
-                                <img src="{{ asset('storage/' . $site->logo_path) }}" class="w-full h-full object-contain scale-110" alt="Logo">
+                                <img src="{{ asset('storage/' . $site->logo_path) }}" class="h-full w-full object-contain" alt="Logo">
                             @else
-                                <img src="{{ asset('images/LogoJS.png') }}" class="w-full h-full object-contain scale-110" alt="Logo par défaut">
+                                <img src="{{ asset('images/LogoJS.png') }}" class="h-full w-full object-contain" alt="Logo par défaut">
                             @endif
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex items-center gap-1">
                             @if($site->is_headquarters)
-                                <span class="px-2 py-1 bg-amber-50 text-amber-700 text-[10px] font-bold uppercase rounded-md tracking-wider border border-amber-100">Siège National</span>
+                                <span class="badge-brand">Siège national</span>
                             @endif
-                            <button @click="
-                                editingSite = { 
-                                    id: '{{ $site->id }}', 
-                                    name: '{{ addslashes($site->name) }}', 
-                                    country_id: '{{ $site->country_id }}', 
-                                    address: '{{ addslashes($site->address) }}', 
-                                    is_headquarters: {{ $site->is_headquarters ? 'true' : 'false' }} 
-                                }; 
+                            <button type="button" title="Modifier le site" @click="
+                                editingSite = {
+                                    id: '{{ $site->id }}',
+                                    name: '{{ addslashes($site->name) }}',
+                                    country_id: '{{ $site->country_id }}',
+                                    address: '{{ addslashes($site->address) }}',
+                                    is_headquarters: {{ $site->is_headquarters ? 'true' : 'false' }}
+                                };
                                 showEditModal = true;
-                            " class="p-1 text-gray-400 hover:text-blue-600 transition-colors">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            " class="btn-ghost btn-icon">
+                                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>
                             </button>
                         </div>
                     </div>
-                    
-                    <div class="mt-4">
-                        <h3 class="text-lg font-bold text-gray-900">{{ $site->name }}</h3>
-                        <p class="text-sm text-gray-500 flex items-center gap-1 mt-1">
-                            <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            {{ $site->address ? $site->address . ', ' : '' }}{{ $site->country->name ?? 'Pays non défini' }}
-                        </p>
-                    </div>
 
-                    <div class="mt-6 grid grid-cols-2 gap-4 pt-6 border-t border-gray-50">
-                        <div class="text-center">
-                            <p class="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Membres</p>
-                            <p class="text-xl font-bold text-gray-900">{{ $site->users_count }}</p>
+                    <h3 class="mt-4 font-semibold text-gray-900">{{ $site->name }}</h3>
+                    <p class="mt-1 flex items-start gap-1.5 text-sm text-gray-500">
+                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+                        {{ $site->address ? $site->address . ', ' : '' }}{{ $site->country->name ?? 'Pays non défini' }}
+                    </p>
+
+                    <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+                        <div>
+                            <dt class="text-xs text-gray-500">Membres</dt>
+                            <dd class="text-lg font-semibold text-gray-900">{{ $site->users_count }}</dd>
                         </div>
-                        <div class="text-center border-l border-gray-50">
-                            <p class="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Départements</p>
-                            <p class="text-xl font-bold text-gray-900">{{ $site->departments_count }}</p>
+                        <div>
+                            <dt class="text-xs text-gray-500">Départements</dt>
+                            <dd class="text-lg font-semibold text-gray-900">{{ $site->departments_count }}</dd>
                         </div>
-                    </div>
+                    </dl>
                 </div>
-                
-                <div class="bg-gray-50 p-4 flex items-center justify-between border-t border-gray-100 group/btn hover:bg-emerald-600 transition-colors duration-300">
-                    <a href="{{ route('sites.show', $site) }}" class="text-sm font-bold text-emerald-600 group-hover/btn:text-white transition-all flex items-center gap-1">
-                        Gérer le site
-                        <svg class="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </a>
-                </div>
+
+                <a href="{{ route('sites.show', $site) }}" class="group flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900">
+                    Gérer le site
+                    <svg class="h-4 w-4 text-gray-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                </a>
             </div>
             @endforeach
         </div>
 
-        <!-- Create Site Modal -->
+        {{-- Création d'un site --}}
         <div x-show="showModal" class="fixed inset-0 z-[100] overflow-y-auto" x-cloak>
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div x-show="showModal" @click="showModal = false" class="fixed inset-0 transition-opacity bg-black/50 backdrop-blur-sm"></div>
-                <div x-show="showModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" class="inline-block w-full max-w-lg p-8 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-2xl rounded-2xl">
-                    <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-xl font-bold text-gray-900">Créer un nouveau site</h3>
-                        <button @click="showModal = false" class="text-gray-400 hover:text-gray-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            <div class="flex min-h-screen items-end justify-center px-4 pb-6 pt-10 sm:items-center">
+                <div x-show="showModal" x-transition.opacity @click="showModal = false" class="fixed inset-0 bg-gray-900/40 backdrop-blur-[2px]"></div>
+                <div x-show="showModal" x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                     class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200/80 bg-white text-left shadow-pop">
+                    <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+                        <h3 class="text-base font-semibold text-gray-900">Créer un site</h3>
+                        <button type="button" @click="showModal = false" class="btn-ghost btn-icon" aria-label="Fermer"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                     </div>
-                    <form action="{{ route('sites.store') }}" method="POST" class="space-y-6">
+                    <form action="{{ route('sites.store') }}" method="POST">
                         @csrf
-                        <div class="space-y-4">
-                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Nom du site</label><input type="text" name="name" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"></div>
-                            <div class="space-y-1">
-                                <label class="text-sm font-bold text-gray-700">Pays / Localisation</label>
-                                <select name="country_id" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <div class="space-y-5 px-6 py-5">
+                            <div><label class="label">Nom du site</label><input type="text" name="name" required class="input"></div>
+                            <div>
+                                <label class="label">Pays</label>
+                                <select name="country_id" required class="input">
                                     <option value="">Sélectionnez un pays</option>
                                     @foreach($countries as $country)
                                         <option value="{{ $country->id }}">{{ $country->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Adresse</label><input type="text" name="address" class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"></div>
-                            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_headquarters" value="1" class="rounded text-emerald-600 focus:ring-emerald-500 border-gray-300"><span class="text-sm font-medium text-gray-700">Définir comme siège national</span></label>
+                            <div><label class="label">Adresse</label><input type="text" name="address" class="input"></div>
+                            <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" name="is_headquarters" value="1" class="checkbox"><span class="text-sm text-gray-700">Définir comme siège national</span></label>
                         </div>
-                        <div class="flex items-center justify-end gap-3 pt-6 border-t border-gray-100"><button type="button" @click="showModal = false" class="text-sm font-bold text-gray-600">Annuler</button><button type="submit" class="px-6 py-2 bg-emerald-600 text-white rounded-xl text-sm font-bold shadow-lg hover:bg-emerald-700 transition-all">Créer le site</button></div>
+                        <div class="flex items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-6 py-4">
+                            <button type="button" @click="showModal = false" class="btn-ghost">Annuler</button>
+                            <button type="submit" class="btn-primary">Créer le site</button>
+                        </div>
                     </form>
                 </div>
             </div>
         </div>
 
-        <!-- Edit Site Modal -->
+        {{-- Modification d'un site --}}
         <div x-show="showEditModal" class="fixed inset-0 z-[100] overflow-y-auto" x-cloak>
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div x-show="showEditModal" @click="showEditModal = false" class="fixed inset-0 transition-opacity bg-black/50 backdrop-blur-sm"></div>
-                <div x-show="showEditModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" class="inline-block w-full max-w-lg p-8 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-2xl rounded-2xl">
-                    <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-xl font-bold text-gray-900">Modifier le site</h3>
-                        <button @click="showEditModal = false" class="text-gray-400 hover:text-gray-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            <div class="flex min-h-screen items-end justify-center px-4 pb-6 pt-10 sm:items-center">
+                <div x-show="showEditModal" x-transition.opacity @click="showEditModal = false" class="fixed inset-0 bg-gray-900/40 backdrop-blur-[2px]"></div>
+                <div x-show="showEditModal" x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                     class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200/80 bg-white text-left shadow-pop">
+                    <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+                        <h3 class="text-base font-semibold text-gray-900">Modifier le site</h3>
+                        <button type="button" @click="showEditModal = false" class="btn-ghost btn-icon" aria-label="Fermer"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                     </div>
-                    <form :action="'/sites/' + editingSite.id" method="POST" enctype="multipart/form-data" class="space-y-6">
+                    <form :action="'/sites/' + editingSite.id" method="POST" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
-                        <div class="space-y-4">
-                            <div class="space-y-1">
-                                <label class="text-sm font-bold text-gray-700">Logo du site</label>
-                                <input type="file" name="logo" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition-all">
+                        <div class="space-y-5 px-6 py-5">
+                            <div>
+                                <label class="label">Logo du site</label>
+                                <input type="file" name="logo" class="block w-full text-sm text-gray-500 file:mr-3 file:rounded-lg file:border file:border-gray-200 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-50">
                             </div>
-                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Nom du site</label><input type="text" name="name" x-model="editingSite.name" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"></div>
-                            <div class="space-y-1">
-                                <label class="text-sm font-bold text-gray-700">Pays / Localisation</label>
-                                <select name="country_id" x-model="editingSite.country_id" required class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <div><label class="label">Nom du site</label><input type="text" name="name" x-model="editingSite.name" required class="input"></div>
+                            <div>
+                                <label class="label">Pays</label>
+                                <select name="country_id" x-model="editingSite.country_id" required class="input">
                                     @foreach($countries as $country)
                                         <option value="{{ $country->id }}">{{ $country->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Adresse</label><input type="text" name="address" x-model="editingSite.address" class="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"></div>
-                            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_headquarters" x-model="editingSite.is_headquarters" value="1" class="rounded text-emerald-600 focus:ring-emerald-500 border-gray-300"><span class="text-sm font-medium text-gray-700">Définir comme siège national</span></label>
+                            <div><label class="label">Adresse</label><input type="text" name="address" x-model="editingSite.address" class="input"></div>
+                            <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" name="is_headquarters" x-model="editingSite.is_headquarters" value="1" class="checkbox"><span class="text-sm text-gray-700">Définir comme siège national</span></label>
                         </div>
-                        <div class="flex items-center justify-end gap-3 pt-6 border-t border-gray-100"><button type="button" @click="showEditModal = false" class="text-sm font-bold text-gray-600">Annuler</button><button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold shadow-lg hover:bg-blue-700 transition-all">Mettre à jour</button></div>
+                        <div class="flex items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-6 py-4">
+                            <button type="button" @click="showEditModal = false" class="btn-ghost">Annuler</button>
+                            <button type="submit" class="btn-primary">Mettre à jour</button>
+                        </div>
                     </form>
                 </div>
             </div>
