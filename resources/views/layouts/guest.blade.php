@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ isset($heading) ? strip_tags($heading).' · ' : '' }}Jésus Sauve RH</title>
-        <link rel="icon" href="{{ asset('images/LogoJS.png') }}">
+        @include('partials.favicons')
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
