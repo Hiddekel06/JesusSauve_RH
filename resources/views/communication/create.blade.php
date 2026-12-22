@@ -134,17 +134,95 @@
             </div>
         </div>
 
-        {{-- Aperçu --}}
+        {{-- Aperçu : les 3 canaux défilent en boucle --}}
+        @php
+            $commSettings = app(\App\Services\Communication\CommunicationSettings::class);
+            $smsSender = $commSettings->get('sms.sender_name') ?: 'JESUSSAUVE';
+            $mailFrom = $commSettings->get('mail.from_name') ?: 'Jésus Sauve';
+        @endphp
         <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div class="card p-5">
-                <p class="section-title mb-3">Aperçu de la notification</p>
-                <div class="rounded-2xl bg-gray-900 p-3">
-                    <div class="rounded-xl bg-white/95 p-3 shadow">
-                        <div class="flex items-center gap-2 text-[11px] text-gray-500">
-                            <img src="{{ asset('icon-192.png') }}" class="h-4 w-4 rounded" alt=""> Jésus Sauve · maintenant
+            <div class="card p-5" @mouseenter="paused = true" @mouseleave="paused = false">
+                <div class="mb-4 flex items-center justify-between">
+                    <p class="section-title">Aperçu</p>
+                    <span class="text-[11px] text-gray-400" x-show="paused" x-cloak>En pause</span>
+                </div>
+
+                {{-- Onglets avec barre de progression --}}
+                <div class="mb-4 grid grid-cols-3 gap-1.5">
+                    <template x-for="(tab, i) in previews" :key="tab.key">
+                        <button type="button" @click="showPreview(i)" class="group text-left">
+                            <span class="flex items-center gap-1 text-xs font-medium transition-colors"
+                                  :class="slide === i ? 'text-gray-900' : 'text-gray-400 group-hover:text-gray-600'">
+                                <span x-text="tab.label"></span>
+                                <svg x-show="tab.key === 'push' || channels.includes(tab.key)" class="h-3 w-3 text-brand-700" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                            </span>
+                            <span class="mt-1.5 block h-0.5 overflow-hidden rounded-full bg-gray-100">
+                                <span class="block h-full rounded-full bg-brand-800" :style="`width: ${slide === i ? progress : (slide > i ? 100 : 0)}%`"></span>
+                            </span>
+                        </button>
+                    </template>
+                </div>
+
+                {{-- Téléphone --}}
+                <div class="mx-auto w-full max-w-[17rem] rounded-[2.2rem] bg-gray-900 p-2 shadow-lg">
+                    <div class="relative h-[25rem] overflow-hidden rounded-[1.8rem] bg-white">
+                        <span class="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-gray-900"></span>
+
+                        {{-- 1. Notification sur l'écran verrouillé --}}
+                        <div x-show="slide === 0" x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-x-6"
+                             x-transition:leave="transition duration-300 ease-in absolute inset-0" x-transition:leave-end="opacity-0 -translate-x-6"
+                             class="absolute inset-0 flex flex-col bg-brand-900 px-3 pt-12 text-white">
+                            <p class="text-center text-[11px] font-medium text-white/70" x-text="previewDate()"></p>
+                            <p class="text-center text-5xl font-light tracking-tight" x-text="previewTime()"></p>
+                            <div class="mt-8 rounded-2xl bg-white/90 p-3 text-gray-900 shadow-lg backdrop-blur">
+                                <div class="flex items-center gap-2 text-[10px] uppercase tracking-wide text-gray-500">
+                                    <img src="{{ asset('icon-192.png') }}" class="h-4 w-4 rounded" alt=""> Jésus Sauve <span class="ml-auto normal-case tracking-normal">maintenant</span>
+                                </div>
+                                <p class="mt-1.5 text-[13px] font-semibold leading-snug" x-text="title || 'Titre du message'"></p>
+                                <p class="mt-0.5 line-clamp-4 whitespace-pre-line text-[13px] leading-snug text-gray-700" x-text="body || 'Votre message apparaîtra ici.'"></p>
+                            </div>
+                            <p class="mt-auto pb-4 text-center text-[10px] text-white/50">Toucher pour ouvrir l'application</p>
                         </div>
-                        <p class="mt-1.5 text-sm font-semibold text-gray-900" x-text="title || 'Titre du message'"></p>
-                        <p class="mt-0.5 line-clamp-4 whitespace-pre-line text-sm text-gray-700" x-text="body || 'Votre message apparaîtra ici.'"></p>
+
+                        {{-- 2. SMS --}}
+                        <div x-show="slide === 1" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-x-6"
+                             x-transition:leave="transition duration-300 ease-in absolute inset-0" x-transition:leave-end="opacity-0 -translate-x-6"
+                             class="absolute inset-0 flex flex-col bg-white">
+                            <div class="border-b border-gray-100 bg-gray-50 px-3 pb-2.5 pt-9 text-center">
+                                <span class="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-gray-300 text-xs font-semibold text-white">{{ mb_strtoupper(mb_substr($smsSender, 0, 2)) }}</span>
+                                <p class="mt-1 text-[11px] font-medium text-gray-900">{{ $smsSender }}</p>
+                            </div>
+                            <div class="flex-1 overflow-hidden px-3 py-3">
+                                <p class="mb-2 text-center text-[10px] text-gray-400">SMS · <span x-text="'Aujourd\'hui ' + previewTime()"></span></p>
+                                <div class="max-w-[85%] rounded-2xl rounded-bl-md bg-gray-100 px-3 py-2 text-[13px] leading-snug text-gray-900">
+                                    <span class="line-clamp-[9] whitespace-pre-line" x-text="(title || 'Titre du message') + ' : ' + (body || 'Votre message apparaîtra ici.')"></span>
+                                </div>
+                                <p class="mt-1.5 text-[10px] text-gray-400" x-text="smsSegments() + ' SMS par destinataire'"></p>
+                            </div>
+                            <p x-show="!channels.includes('sms')" class="mx-3 mb-3 rounded-lg bg-amber-50 px-2.5 py-1.5 text-center text-[11px] text-amber-800">Non coché pour cet envoi</p>
+                        </div>
+
+                        {{-- 3. Email --}}
+                        <div x-show="slide === 2" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-x-6"
+                             x-transition:leave="transition duration-300 ease-in absolute inset-0" x-transition:leave-end="opacity-0 -translate-x-6"
+                             class="absolute inset-0 flex flex-col bg-gray-100">
+                            <div class="bg-white px-3 pb-2.5 pt-9">
+                                <p class="truncate text-[13px] font-semibold text-gray-900" x-text="title || 'Titre du message'"></p>
+                                <p class="mt-0.5 text-[10px] text-gray-500">De : {{ $mailFrom }}</p>
+                            </div>
+                            <div class="m-2.5 flex-1 overflow-hidden rounded-xl bg-white shadow-sm">
+                                <div class="flex items-center gap-2 bg-brand-900 px-3 py-2.5">
+                                    <img src="{{ asset('icon-192.png') }}" class="h-5 w-5 rounded bg-white" alt="">
+                                    <span class="text-[11px] font-semibold text-white">Jésus Sauve</span>
+                                </div>
+                                <div class="px-3 py-3">
+                                    <p class="text-[13px] font-semibold text-gray-900" x-text="title || 'Titre du message'"></p>
+                                    <p class="mt-1 line-clamp-6 whitespace-pre-line text-[12px] leading-relaxed text-gray-600" x-text="body || 'Votre message apparaîtra ici.'"></p>
+                                    <span class="mt-3 inline-block rounded-md bg-brand-800 px-2.5 py-1.5 text-[10px] font-semibold text-white">Ouvrir dans l'application</span>
+                                </div>
+                            </div>
+                            <p x-show="!channels.includes('email')" class="mx-3 mb-3 rounded-lg bg-amber-50 px-2.5 py-1.5 text-center text-[11px] text-amber-800">Non coché pour cet envoi</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -162,7 +240,21 @@
             return {
                 lists, type: 'all', filter: '', selected: { sites: [], departments: [], roles: [] },
                 q: '', results: [], people: [], title: '', body: '', channels: [], counts: {},
-                init() { this.refreshCounts(); },
+                previews: [{ key: 'push', label: 'Notification' }, { key: 'sms', label: 'SMS' }, { key: 'email', label: 'Email' }],
+                slide: 0, progress: 0, paused: false, now: new Date(),
+                init() {
+                    this.refreshCounts();
+                    // Défilement en boucle des 3 aperçus (4 s chacun), en pause au survol.
+                    setInterval(() => {
+                        this.now = new Date();
+                        if (this.paused) return;
+                        this.progress += 100 / 80;
+                        if (this.progress >= 100) this.showPreview((this.slide + 1) % this.previews.length);
+                    }, 50);
+                },
+                showPreview(i) { this.slide = i; this.progress = 0; },
+                previewTime() { return this.now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); },
+                previewDate() { const d = this.now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return d.charAt(0).toUpperCase() + d.slice(1); },
                 setType(t) { this.type = t; this.filter = ''; this.refreshCounts(); },
                 currentIds() { return this.type === 'users' ? this.people.map((p) => p.id) : (this.type === 'all' ? [] : this.selected[this.type]); },
                 async refreshCounts() {
