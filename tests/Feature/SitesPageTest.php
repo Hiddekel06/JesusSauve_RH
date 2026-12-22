@@ -24,7 +24,9 @@ class SitesPageTest extends TestCase
             ->assertSee('Temple Dakar')
             ->assertSee('Placer sur la carte')
             ->assertSee('miniMap($el, 14.6695, -17.432)', false)
-            ->assertSee('google.com/maps/dir', false);
+            ->assertSee('google.com/maps/dir', false)
+            ->assertSee('Implantés dans 1 pays')
+            ->assertSee('1 site n\'est pas encore placé');
     }
 
     public function test_site_position_and_headquarters_flag_are_saved(): void

@@ -34,24 +34,7 @@
             'site-updated' => 'Site mis à jour avec succès.',
         ]" />
 
-        {{-- Bandeau de chiffres --}}
-        <div class="relative mb-8 overflow-hidden rounded-2xl bg-brand-900 px-6 py-6 text-white sm:px-8">
-            <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 16px 16px;"></div>
-            <svg class="pointer-events-none absolute -right-10 -top-16 h-64 w-64 text-white/[0.06]" fill="none" stroke="currentColor" stroke-width="0.6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.6 3.9 5.8 3.9 9.5s-1.3 6.9-3.9 9.5M12 2.5C9.4 5.1 8.1 8.3 8.1 12s1.3 6.9 3.9 9.5M4 7h16M4 17h16"/></svg>
-            <div class="relative grid grid-cols-2 gap-6 sm:grid-cols-4">
-                @foreach([
-                    ['Sites', $stats['sites']],
-                    ['Pays', $stats['countries']],
-                    ['Membres', $stats['members']],
-                    ['Départements', $stats['departments']],
-                ] as [$label, $value])
-                    <div>
-                        <p class="text-3xl font-semibold tracking-tight">{{ number_format($value, 0, ',', ' ') }}</p>
-                        <p class="mt-1 text-xs font-medium uppercase tracking-wider text-white/60">{{ $label }}</p>
-                    </div>
-                @endforeach
-            </div>
-        </div>
+        @include('sites.partials.globe')
 
         @if($sites->count() > 3)
             <div class="mb-5 flex items-center gap-3">
