@@ -37,7 +37,7 @@
                     </div>
 
                     <p x-show="type === 'all'" class="text-sm text-gray-500">
-                        Le message sera envoyé à tout le monde, soit {{ $reach }} personnes.
+                        Le message sera envoyé à tout le monde, soit {{ $reach }} {{ $reach > 1 ? 'personnes' : 'personne' }}.
                     </p>
 
                     <template x-if="['sites', 'departments', 'roles'].includes(type)">
