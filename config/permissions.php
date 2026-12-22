@@ -80,6 +80,12 @@ return [
                 'pta.categories' => 'Gérer les catégories du calendrier',
             ],
         ],
+        'communication' => [
+            'label' => 'Communication',
+            'permissions' => [
+                'communications.send' => 'Envoyer des messages (notification, SMS, email) aux personnes de sa portée',
+            ],
+        ],
         'intercession' => [
             'label' => 'Intercession',
             'permissions' => [

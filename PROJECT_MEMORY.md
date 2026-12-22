@@ -74,6 +74,15 @@ Activé par la fonctionnalité `testimonies` du type « Technique & Média ». U
 - Suivi prévu / réalisé (`/pta/suivi`) : taux, mois par mois, par catégorie, liste « À mettre à jour ».
 - Catégories modifiables (`pta.categories`), couleurs sobres dans `config/pta.php`.
 
+## 📣 Module Communication — Décembre 2026
+- Menu « Communication » (`/communication`) pour la permission `communications.send` ; on ne peut écrire qu'aux personnes de sa portée (`limitUsers`). Cibles : tout le monde, sites, départements, rôles, personnes (`Services\Communication\Audience`).
+- 3 canaux : notification push (PWA, **toujours**), SMS et email **à cocher** à chaque envoi (désactivés tant que non configurés). Envoi en file d'attente (`Jobs\SendMessage`), suivi par destinataire et par canal (`message_recipients`), taux de lecture.
+- Boîte « Mes notifications » (`/notifications`) + cloche dans l'en-tête pour tous ; ouvrir une notification la marque lue.
+- Paramètres d'envoi (`/communication/parametres`, super admin) : SMTP, fournisseur SMS (journal de test, Orange, Twilio, API HTTP générique), automatismes. Stockés **chiffrés** dans `app_settings` (`AppSetting`, cache vidé à chaque job de file). Secrets laissés vides = inchangés.
+- Push : `public/sw.js` + `resources/js/app.js` (bouton « Activer », abonnement `/push/abonnements`). Clés VAPID générées automatiquement (`CommunicationSettings::createVapidKeys`, compatible OpenSSL XAMPP sans configuration). **Ne marche qu'en https (ou localhost).**
+- Automatique : case « Prévenir les personnes concernées » à la création d'une activité (`PtaNotifier::newActivity`) ; rappel la veille (`communication:rappels`, planifié toutes les heures, n'envoie qu'à l'heure choisie, dédoublonné par `source_key`).
+- Production : il faut un worker (`php artisan queue:work`) et le cron `schedule:run` chaque minute.
+
 ## 🎨 Identité Visuelle
 - **Style :** "Clean Enterprise". Mélange de sérieux (KPI carrés) et de modernité (Cartes très arrondies `rounded-3xl`).
 - **Sidebar :** Fermée par défaut, état mémorisé localement (`localStorage`).

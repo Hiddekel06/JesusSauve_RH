@@ -5,6 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#0f241b">
+        @auth
+            <meta name="vapid-public-key" content="{{ app(\App\Services\Communication\CommunicationSettings::class)->vapid()['publicKey'] }}">
+        @endauth
 
         <title>{{ isset($title) ? $title.' · ' : '' }}Jésus Sauve RH</title>
         @include('partials.favicons')
@@ -31,6 +34,8 @@
                 'qr' => 'M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z',
                 'mic' => 'M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z',
                 'calendar' => 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z',
+                'megaphone' => 'M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 001.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 010 3.46',
+                'cog' => 'M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
                 'shield' => 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
                 'sparkles' => 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z',
             ];
@@ -46,9 +51,14 @@
                     ['Pointage', route(Gate::allows('attendance.team') ? 'attendance.team' : 'attendance.mine'), 'qr', request()->routeIs('attendance.*')],
                 ],
             ];
+            if ($authUser->hasPermission('communications.send')) {
+                $sections['Modules'][] = ['Communication', route('communication.index'), 'megaphone',
+                    request()->routeIs('communication.*') && ! request()->routeIs('communication.settings*')];
+            }
             if (Gate::allows('roles.manage')) {
                 $sections['Administration'] = [
                     ['Rôles et permissions', route('roles.index'), 'shield', request()->routeIs('roles.*')],
+                    ['Paramètres d\'envoi', route('communication.settings'), 'cog', request()->routeIs('communication.settings*')],
                 ];
             }
             foreach ($testimonyDepartments ?? [] as $dept) {
@@ -65,6 +75,8 @@
                     request()->routeIs('intercession.*') && (int) request()->route('department')?->id === $dept->id,
                 ];
             }
+            $unreadCount = $authUser->inbox()->whereNull('read_at')->count();
+            $latestInbox = $authUser->inbox()->with('message:id,title,body,source,created_at')->latest('id')->limit(6)->get();
         @endphp
 
         <div x-data="{
@@ -139,6 +151,39 @@
                     @endif
 
                     <div class="ml-auto flex items-center gap-2">
+                        {{-- Cloche : dernières notifications --}}
+                        <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                            <button type="button" @click="open = !open" class="btn-ghost btn-icon relative" aria-label="Notifications">
+                                <svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+                                @if($unreadCount)
+                                    <span class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-none text-white">{{ $unreadCount > 9 ? '9+' : $unreadCount }}</span>
+                                @endif
+                            </button>
+                            <div x-show="open" x-cloak x-transition.origin.top.right
+                                 class="absolute right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-pop">
+                                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                                    <p class="text-sm font-semibold text-gray-900">Notifications</p>
+                                    @if($unreadCount)<span class="text-xs text-gray-500">{{ $unreadCount }} non lue{{ $unreadCount > 1 ? 's' : '' }}</span>@endif
+                                </div>
+                                <div class="max-h-96 divide-y divide-gray-100 overflow-y-auto">
+                                    @forelse($latestInbox as $item)
+                                        <a href="{{ route('notifications.show', $item->message_id) }}" class="flex gap-3 px-4 py-3 hover:bg-gray-50">
+                                            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {{ $item->read_at ? 'bg-transparent' : 'bg-brand-600' }}"></span>
+                                            <span class="min-w-0">
+                                                <span class="block truncate text-sm {{ $item->read_at ? 'text-gray-700' : 'font-semibold text-gray-900' }}">{{ $item->message?->title }}</span>
+                                                <span class="line-clamp-2 block text-xs text-gray-500">{{ $item->message?->body }}</span>
+                                                <span class="mt-0.5 block text-[11px] text-gray-400">{{ $item->message?->created_at?->locale('fr')->diffForHumans() }}</span>
+                                            </span>
+                                        </a>
+                                    @empty
+                                        <p class="px-4 py-8 text-center text-sm text-gray-500">Aucune notification.</p>
+                                    @endforelse
+                                </div>
+                                <x-communication.push-card class="m-3 !p-3 !shadow-none border border-gray-100" />
+                                <a href="{{ route('notifications.index') }}" class="block border-t border-gray-100 px-4 py-2.5 text-center text-sm font-medium text-brand-800 hover:bg-gray-50">Tout voir</a>
+                            </div>
+                        </div>
+
                         <x-dropdown align="right" width="56">
                             <x-slot name="trigger">
                                 <button class="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-gray-100 sm:pl-3">

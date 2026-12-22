@@ -28,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Les paramètres d'envoi sont gardés en mémoire le temps d'une requête : un worker de file d'attente
+        // (qui tourne longtemps) doit relire les valeurs modifiées entre-temps dans l'application.
+        \Illuminate\Support\Facades\Queue::before(fn () => \App\Models\AppSetting::flushCache());
+
         // Rôles et permissions : réservé au super admin.
         Gate::define('roles.manage', fn (User $user) => $user->isSuperAdmin());
 

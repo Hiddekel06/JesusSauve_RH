@@ -39,6 +39,17 @@ class User extends Authenticatable
     }
 
     /** Rôle paramétrable (users.role contient son slug). */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
+    /** Messages reçus (boîte de notifications). */
+    public function inbox(): HasMany
+    {
+        return $this->hasMany(MessageRecipient::class);
+    }
+
     public function roleModel(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role', 'slug');

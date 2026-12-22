@@ -14,3 +14,15 @@ Artisan::command('pointage:fermer-oublis', function (App\Services\Attendance\Att
 })->purpose('Ferme les pointages sans sortie des jours précédents');
 
 Illuminate\Support\Facades\Schedule::command('pointage:fermer-oublis')->hourly();
+
+// Communication : rappel la veille des activités du calendrier, à l'heure choisie dans les paramètres d'envoi.
+Artisan::command('communication:rappels {--force : Envoyer maintenant, quelle que soit l\'heure réglée}', function (App\Services\Communication\PtaNotifier $notifier, App\Services\Communication\CommunicationSettings $settings) {
+    App\Models\AppSetting::flushCache();
+    $hour = (int) $settings->get('auto.reminder_hour', 18);
+    if (! $this->option('force') && (int) now(config('attendance.default_timezone'))->format('G') !== $hour) {
+        return;
+    }
+    $this->info($notifier->remindTomorrow().' rappel(s) envoyé(s).');
+})->purpose('Envoie les rappels des activités du lendemain');
+
+Illuminate\Support\Facades\Schedule::command('communication:rappels')->hourly();

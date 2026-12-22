@@ -9,6 +9,7 @@
         'sites' => $targets['sites']->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values(),
         'departments' => $targets['departments']->map(fn ($d) => ['id' => $d->id, 'name' => $d->name.($d->site ? ' · '.$d->site->name : '')])->values(),
         'statuses' => config('pta.statuses'),
+        'autoNotify' => app(\App\Services\Communication\PtaNotifier::class)->newActivityEnabled(),
     ];
     $weekdays = [1 => 'L', 2 => 'M', 3 => 'M', 4 => 'J', 5 => 'V', 6 => 'S', 0 => 'D'];
     $weekdayNames = [1 => 'lundi', 2 => 'mardi', 3 => 'mercredi', 4 => 'jeudi', 5 => 'vendredi', 6 => 'samedi', 0 => 'dimanche'];
@@ -382,6 +383,9 @@
                         </div>
 
                         <div class="flex items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-6 py-4">
+                            <label x-show="!editingId && config.autoNotify" class="mr-auto flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+                                <input type="checkbox" class="checkbox" x-model="form.notify"> Prévenir les personnes concernées
+                            </label>
                             <button type="button" @click="formOpen = false" class="btn-ghost">Annuler</button>
                             <button type="submit" :disabled="busy" class="btn-primary" x-text="editingId ? 'Enregistrer' : 'Ajouter au calendrier'"></button>
                         </div>
@@ -565,7 +569,7 @@
                 department_id: config.departments.length === 1 ? config.departments[0].id : '',
                 start_date: date, end_date: date, all_day: true, start_time: '09:00', end_time: '11:00',
                 location: '', responsible_id: '', recurrence: '', recurrence_interval: 1,
-                recurrence_days: [], recurrence_nth: 1, recurrence_until: '', auto_validate: false,
+                recurrence_days: [], recurrence_nth: 1, recurrence_until: '', auto_validate: false, notify: !!config.autoNotify,
             });
             const days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 

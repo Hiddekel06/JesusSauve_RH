@@ -84,6 +84,9 @@ class CalendarController extends Controller
         $this->authorizeTarget($request->user(), $data);
 
         $activity = PtaActivity::create($data + ['created_by' => $request->user()->id]);
+        if ($request->boolean('notify')) {
+            app(\App\Services\Communication\PtaNotifier::class)->newActivity($activity, $request->user());
+        }
 
         return $this->done($request, 'Activité « '.$activity->title.' » ajoutée.', $activity);
     }
@@ -230,6 +233,7 @@ class CalendarController extends Controller
             'status' => ['nullable', Rule::in(PtaActivity::STATUSES)],
             'status_note' => ['nullable', 'string', 'max:2000'],
             'auto_validate' => ['boolean'],
+            'notify' => ['boolean'],
             'recurrence' => ['nullable', Rule::in(array_keys(config('pta.recurrences')))],
             'recurrence_interval' => ['nullable', 'integer', 'min:1', 'max:12'],
             'recurrence_days' => ['nullable', 'array'],
@@ -251,7 +255,7 @@ class CalendarController extends Controller
         } elseif (! empty($data['end_time']) && $data['start_date'] === $data['end_date'] && $data['end_time'] <= $data['start_time']) {
             throw ValidationException::withMessages(['end_time' => 'L\'heure de fin doit être après l\'heure de début.']);
         }
-        unset($data['all_day']);
+        unset($data['all_day'], $data['notify']);
 
         // Niveau : on ne garde que le rattachement utile (le site d'un département est déduit).
         if ($data['level'] === 'church') {

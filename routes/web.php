@@ -11,6 +11,7 @@ use App\Http\Controllers\Attendance\MyAttendanceController;
 use App\Http\Controllers\Attendance\ScanController;
 use App\Http\Controllers\Attendance\SiteSettingsController;
 use App\Http\Controllers\Attendance\TeamAttendanceController;
+use App\Http\Controllers\Communication;
 use App\Http\Controllers\Pta;
 use App\Http\Controllers\Testimonies;
 use Illuminate\Support\Facades\Route;
@@ -95,6 +96,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('/categories/{category}', [Pta\CategoryController::class, 'destroy'])->name('categories.destroy');
         });
     });
+
+    // Communication : messages (notification push + SMS / email au choix), boîte de notifications, abonnements push.
+    Route::prefix('communication')->name('communication.')->group(function () {
+        Route::middleware('permission:communications.send')->group(function () {
+            Route::get('/', [Communication\MessageController::class, 'index'])->name('index');
+            Route::get('/nouveau', [Communication\MessageController::class, 'create'])->name('create');
+            Route::get('/apercu', [Communication\MessageController::class, 'preview'])->name('preview');
+            Route::get('/personnes', [Communication\MessageController::class, 'people'])->name('people');
+            Route::post('/', [Communication\MessageController::class, 'store'])->name('store');
+            Route::get('/messages/{message}', [Communication\MessageController::class, 'show'])->name('show');
+        });
+        Route::middleware('can:roles.manage')->group(function () {
+            Route::get('/parametres', [Communication\SettingsController::class, 'edit'])->name('settings');
+            Route::put('/parametres', [Communication\SettingsController::class, 'update'])->name('settings.update');
+            Route::post('/parametres/test-email', [Communication\SettingsController::class, 'testEmail'])->name('settings.test-email');
+            Route::post('/parametres/test-sms', [Communication\SettingsController::class, 'testSms'])->name('settings.test-sms');
+        });
+    });
+    Route::get('/notifications', [Communication\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{message}', [Communication\NotificationController::class, 'show'])->name('notifications.show');
+    Route::post('/notifications/tout-lu', [Communication\NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/push/abonnements', [Communication\PushSubscriptionController::class, 'store'])->name('push.subscribe');
+    Route::delete('/push/abonnements', [Communication\PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
 
     // Module Témoignages (département Médias) : réservé aux membres du département.
     Route::prefix('temoignages/{department}')
