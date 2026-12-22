@@ -7,7 +7,7 @@
 @endphp
 <x-app-layout title="Nouveau message">
     <form method="POST" action="{{ route('communication.store') }}" x-data="composer(@js($lists), @js(['preview' => route('communication.preview'), 'people' => route('communication.people')]))"
-          x-init="init()" @submit="confirmSend($event)" class="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_21rem] lg:pb-0">
+          x-init="init()" @submit="confirmSend($event)" class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         @csrf
         <input type="hidden" name="audience_type" :value="type">
         <template x-for="id in currentIds()" :key="id"><input type="hidden" name="audience_ids[]" :value="id"></template>
@@ -140,8 +140,8 @@
             $smsSender = $commSettings->get('sms.sender_name') ?: 'JESUSSAUVE';
             $mailFrom = $commSettings->get('mail.from_name') ?: 'Jésus Sauve';
         @endphp
-        <aside class="lg:flex lg:flex-col">
-            <div class="card p-4 lg:sticky lg:top-20" @mouseenter="paused = true" @mouseleave="paused = false">
+        <aside class="space-y-4 lg:sticky lg:top-20 lg:self-start">
+            <div class="card p-4" @mouseenter="paused = true" @mouseleave="paused = false">
 
                 {{-- Onglets avec barre de progression --}}
                 <div class="mb-4 grid grid-cols-3 gap-1.5">
@@ -238,13 +238,13 @@
                     </div>
                 </div>
             </div>
-            {{-- Bouton d'envoi : flotte en bas de l'écran (collant) puis se pose à la fin du formulaire ; barre fixe sur mobile --}}
-            <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:sticky lg:bottom-20 lg:z-20 lg:mt-auto lg:border-0 lg:bg-transparent lg:p-0 lg:pt-6 lg:backdrop-blur-none">
-                <button type="submit" class="btn-primary w-full disabled:bg-gray-400 disabled:opacity-100 lg:py-3 lg:shadow-lg lg:shadow-brand-900/25" :disabled="!counts.total">
+            {{-- Bouton d'envoi, simplement sous l'aperçu --}}
+            <div>
+                <button type="submit" class="btn-primary w-full py-3" :disabled="!counts.total">
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
                     <span x-text="'Envoyer à ' + (counts.total ?? '…') + ' personne' + (counts.total > 1 ? 's' : '')"></span>
                 </button>
-                <p class="mt-1.5 text-center text-xs text-gray-500 lg:hidden">
+                <p class="mt-1.5 text-center text-xs text-gray-500">
                     Notification<span x-show="channels.includes('sms')"> + SMS</span><span x-show="channels.includes('email')"> + email</span>
                 </p>
             </div>
