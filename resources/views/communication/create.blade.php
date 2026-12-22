@@ -6,14 +6,6 @@
     ];
 @endphp
 <x-app-layout title="Nouveau message">
-    <x-page-header title="Nouveau message" subtitle="La notification part sur l'application ; ajoutez un SMS ou un email si besoin.">
-        <x-slot name="actions">
-            <a href="{{ route('communication.index') }}" class="btn-secondary">Annuler</a>
-        </x-slot>
-    </x-page-header>
-
-    <x-flash />
-
     <form method="POST" action="{{ route('communication.store') }}" x-data="composer(@js($lists), @js(['preview' => route('communication.preview'), 'people' => route('communication.people')]))"
           x-init="init()" @submit="confirmSend($event)" class="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
         @csrf
@@ -21,6 +13,14 @@
         <template x-for="id in currentIds()" :key="id"><input type="hidden" name="audience_ids[]" :value="id"></template>
 
         <div class="space-y-6">
+            {{-- En-tête dans la colonne de gauche : l'aperçu peut ainsi occuper toute la hauteur à droite --}}
+            <x-page-header title="Nouveau message" subtitle="La notification part sur l'application ; ajoutez un SMS ou un email si besoin." class="!mb-0">
+                <x-slot name="actions">
+                    <a href="{{ route('communication.index') }}" class="btn-secondary">Annuler</a>
+                </x-slot>
+            </x-page-header>
+            <x-flash />
+
             {{-- Destinataires --}}
             <div class="card">
                 <div class="card-header"><h2 class="card-title">À qui ?</h2>
@@ -141,21 +141,7 @@
             $mailFrom = $commSettings->get('mail.from_name') ?: 'Jésus Sauve';
         @endphp
         <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            {{-- Bouton d'envoi : en haut de la colonne collante (ordinateur), barre fixe en bas (mobile) --}}
-            <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-                <button type="submit" class="btn-primary w-full" :disabled="!counts.total">
-                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
-                    <span x-text="'Envoyer à ' + (counts.total ?? '…') + ' personne' + (counts.total > 1 ? 's' : '')"></span>
-                </button>
-                <p class="mt-1.5 text-center text-xs text-gray-500">
-                    Notification<span x-show="channels.includes('sms')"> + SMS</span><span x-show="channels.includes('email')"> + email</span>
-                </p>
-            </div>
-            <div class="card p-5" @mouseenter="paused = true" @mouseleave="paused = false">
-                <div class="mb-4 flex items-center justify-between">
-                    <p class="section-title">Aperçu</p>
-                    <span class="text-[11px] text-gray-400" x-show="paused" x-cloak>En pause</span>
-                </div>
+            <div class="card p-4" @mouseenter="paused = true" @mouseleave="paused = false">
 
                 {{-- Onglets avec barre de progression --}}
                 <div class="mb-4 grid grid-cols-3 gap-1.5">
@@ -174,14 +160,30 @@
                 </div>
 
                 {{-- Téléphone --}}
-                <div class="mx-auto w-full max-w-[17rem] rounded-[2.2rem] bg-gray-900 p-2 shadow-lg">
-                    <div class="relative h-[25rem] overflow-hidden rounded-[1.8rem] bg-white lg:h-[min(25rem,calc(100vh-22rem))] lg:min-h-[15rem]">
-                        <span class="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-gray-900"></span>
+                <div class="relative mx-auto aspect-[9/19.5] h-[34rem] max-w-full rounded-[2.75rem] bg-gray-950 p-[0.55rem] shadow-xl ring-1 ring-gray-800 lg:h-[min(38rem,calc(100vh-17rem))] lg:min-h-[22rem]">
+                    {{-- Boutons latéraux --}}
+                    <span class="absolute -left-[3px] top-[18%] h-[6%] w-[3px] rounded-l bg-gray-800"></span>
+                    <span class="absolute -left-[3px] top-[27%] h-[10%] w-[3px] rounded-l bg-gray-800"></span>
+                    <span class="absolute -right-[3px] top-[24%] h-[13%] w-[3px] rounded-r bg-gray-800"></span>
+                    <div class="relative h-full w-full overflow-hidden rounded-[2.25rem] bg-white">
+                        {{-- Barre d'état + encoche --}}
+                        <div class="absolute inset-x-0 top-0 z-20 flex h-9 items-center justify-between px-6 text-[11px] font-semibold"
+                             :class="slide === 0 ? 'text-white' : 'text-gray-900'">
+                            <span x-text="previewTime()"></span>
+                            <span class="flex items-center gap-1">
+                                <svg class="h-2.5 w-4" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                                <svg class="h-3 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2 8.5a15 15 0 0120 0M5.5 12.5a10 10 0 0113 0M9 16.5a5 5 0 016 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+                                <span class="relative ml-0.5 flex h-2.5 w-5 items-center rounded-[3px] border border-current p-[1px] opacity-90"><span class="h-full w-3/4 rounded-[1px] bg-current"></span></span>
+                            </span>
+                        </div>
+                        <span class="absolute left-1/2 top-2 z-30 h-[1.35rem] w-[5.5rem] -translate-x-1/2 rounded-full bg-gray-950"></span>
+                        {{-- Barre d'accueil --}}
+                        <span class="absolute bottom-1.5 left-1/2 z-30 h-1 w-24 -translate-x-1/2 rounded-full" :class="slide === 0 ? 'bg-white/80' : 'bg-gray-900/80'"></span>
 
                         {{-- 1. Notification sur l'écran verrouillé --}}
                         <div x-show="slide === 0" x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-x-6"
                              x-transition:leave="transition duration-300 ease-in absolute inset-0" x-transition:leave-end="opacity-0 -translate-x-6"
-                             class="absolute inset-0 flex flex-col bg-brand-900 px-3 pt-12 text-white">
+                             class="absolute inset-0 flex flex-col bg-brand-900 px-3 pt-14 text-white">
                             <p class="text-center text-[11px] font-medium text-white/70" x-text="previewDate()"></p>
                             <p class="text-center text-5xl font-light tracking-tight" x-text="previewTime()"></p>
                             <div class="mt-8 rounded-2xl bg-white/90 p-3 text-gray-900 shadow-lg backdrop-blur">
@@ -191,14 +193,14 @@
                                 <p class="mt-1.5 text-[13px] font-semibold leading-snug" x-text="title || 'Titre du message'"></p>
                                 <p class="mt-0.5 line-clamp-4 whitespace-pre-line text-[13px] leading-snug text-gray-700" x-text="body || 'Votre message apparaîtra ici.'"></p>
                             </div>
-                            <p class="mt-auto pb-4 text-center text-[10px] text-white/50">Toucher pour ouvrir l'application</p>
+                            <p class="mt-auto pb-6 text-center text-[10px] text-white/50">Toucher pour ouvrir l'application</p>
                         </div>
 
                         {{-- 2. SMS --}}
                         <div x-show="slide === 1" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-x-6"
                              x-transition:leave="transition duration-300 ease-in absolute inset-0" x-transition:leave-end="opacity-0 -translate-x-6"
                              class="absolute inset-0 flex flex-col bg-white">
-                            <div class="border-b border-gray-100 bg-gray-50 px-3 pb-2.5 pt-9 text-center">
+                            <div class="border-b border-gray-100 bg-gray-50 px-3 pb-2.5 pt-11 text-center">
                                 <span class="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-gray-300 text-xs font-semibold text-white">{{ mb_strtoupper(mb_substr($smsSender, 0, 2)) }}</span>
                                 <p class="mt-1 text-[11px] font-medium text-gray-900">{{ $smsSender }}</p>
                             </div>
@@ -209,14 +211,14 @@
                                 </div>
                                 <p class="mt-1.5 text-[10px] text-gray-400" x-text="smsSegments() + ' SMS par destinataire'"></p>
                             </div>
-                            <p x-show="!channels.includes('sms')" class="mx-3 mb-3 rounded-lg bg-amber-50 px-2.5 py-1.5 text-center text-[11px] text-amber-800">Non coché pour cet envoi</p>
+                            <p x-show="!channels.includes('sms')" class="mx-3 mb-5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-center text-[11px] text-amber-800">Non coché pour cet envoi</p>
                         </div>
 
                         {{-- 3. Email --}}
                         <div x-show="slide === 2" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-x-6"
                              x-transition:leave="transition duration-300 ease-in absolute inset-0" x-transition:leave-end="opacity-0 -translate-x-6"
                              class="absolute inset-0 flex flex-col bg-gray-100">
-                            <div class="bg-white px-3 pb-2.5 pt-9">
+                            <div class="bg-white px-4 pb-2.5 pt-11">
                                 <p class="truncate text-[13px] font-semibold text-gray-900" x-text="title || 'Titre du message'"></p>
                                 <p class="mt-0.5 text-[10px] text-gray-500">De : {{ $mailFrom }}</p>
                             </div>
@@ -231,10 +233,20 @@
                                     <span class="mt-3 inline-block rounded-md bg-brand-800 px-2.5 py-1.5 text-[10px] font-semibold text-white">Ouvrir dans l'application</span>
                                 </div>
                             </div>
-                            <p x-show="!channels.includes('email')" class="mx-3 mb-3 rounded-lg bg-amber-50 px-2.5 py-1.5 text-center text-[11px] text-amber-800">Non coché pour cet envoi</p>
+                            <p x-show="!channels.includes('email')" class="mx-3 mb-5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-center text-[11px] text-amber-800">Non coché pour cet envoi</p>
                         </div>
                     </div>
                 </div>
+            </div>
+            {{-- Bouton d'envoi : sous l'aperçu dans la colonne fixe (ordinateur), barre fixe en bas (mobile) --}}
+            <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                <button type="submit" class="btn-primary w-full" :disabled="!counts.total">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+                    <span x-text="'Envoyer à ' + (counts.total ?? '…') + ' personne' + (counts.total > 1 ? 's' : '')"></span>
+                </button>
+                <p class="mt-1.5 text-center text-xs text-gray-500">
+                    Notification<span x-show="channels.includes('sms')"> + SMS</span><span x-show="channels.includes('email')"> + email</span>
+                </p>
             </div>
         </aside>
     </form>
