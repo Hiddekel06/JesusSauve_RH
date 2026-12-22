@@ -31,6 +31,26 @@
             {{-- Filtres et légende --}}
             <aside class="space-y-4">
                 <div class="card">
+                    <div class="card-header py-3"><h2 class="card-title">Prochainement</h2></div>
+                    <div class="p-2">
+                        <template x-for="e in upcoming" :key="e.id">
+                            <button type="button" @click="openDetail(e)" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-gray-50">
+                                <span class="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl"
+                                      :style="`background:color-mix(in srgb, ${e.extendedProps.color} 12%, #fff);color:color-mix(in srgb, ${e.extendedProps.color} 80%, #000)`">
+                                    <span class="text-[10px] font-semibold uppercase leading-none tracking-wide" x-text="monthShort(e.start)"></span>
+                                    <span class="mt-0.5 text-base font-semibold leading-none" x-text="Number(e.start.slice(8, 10))"></span>
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block truncate text-sm font-medium text-gray-900" x-text="e.title"></span>
+                                    <span class="block truncate text-xs text-gray-500" x-text="relDay(e.start) + (e.extendedProps.time ? ' · ' + e.extendedProps.time : '')"></span>
+                                </span>
+                            </button>
+                        </template>
+                        <p x-show="!upcoming.length" class="px-2 py-3 text-sm text-gray-500">Rien de prévu dans les semaines qui viennent.</p>
+                    </div>
+                </div>
+
+                <div class="card">
                     <div class="card-header py-3"><h2 class="card-title">Catégories</h2>
                         <button type="button" class="link text-xs" @click="filters.category = []; refresh()" x-show="filters.category.length" x-cloak>Tout afficher</button>
                     </div>
@@ -95,8 +115,43 @@
             </aside>
 
             {{-- Calendrier --}}
-            <div class="card min-w-0 p-3 sm:p-5">
-                <div x-ref="calendar" class="pta-calendar"></div>
+            <div class="card min-w-0 overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-gray-100 px-4 py-4 sm:px-6 sm:py-5 2xl:flex-nowrap">
+                    <div class="min-w-0 flex-1">
+                        <h2 class="flex items-baseline gap-2 whitespace-nowrap text-2xl font-semibold tracking-tight text-gray-900">
+                            <span x-text="title.main"></span><span class="font-normal text-gray-400" x-text="title.sub"></span>
+                        </h2>
+                        <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
+                            <span><span class="font-semibold text-gray-900" x-text="summary.total"></span> <span x-text="summary.total > 1 ? 'activités' : 'activité'"></span></span>
+                            <span class="flex items-center gap-1.5" x-show="summary.done" x-cloak><span class="h-1.5 w-1.5 rounded-full bg-brand-600"></span><span x-text="summary.done + (summary.done > 1 ? ' réalisées' : ' réalisée')"></span></span>
+                            <span class="flex items-center gap-1.5" x-show="summary.upcoming" x-cloak><span class="h-1.5 w-1.5 rounded-full bg-gray-300"></span><span x-text="summary.upcoming + ' à venir'"></span></span>
+                            <button type="button" class="flex items-center gap-1.5 text-red-700 hover:underline" x-show="summary.late" x-cloak @click="filters.status = ['late']; refresh()">
+                                <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span><span x-text="summary.late + ' en retard'"></span>
+                            </button>
+                        </p>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                        <button type="button" @click="go('today')" class="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">Aujourd'hui</button>
+                        <div class="flex h-9 items-center rounded-lg border border-gray-200 bg-white">
+                            <button type="button" @click="go('prev')" class="flex h-full w-9 items-center justify-center rounded-l-lg text-gray-600 hover:bg-gray-50" aria-label="Précédent">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+                            </button>
+                            <span class="h-5 w-px bg-gray-200"></span>
+                            <button type="button" @click="go('next')" class="flex h-full w-9 items-center justify-center rounded-r-lg text-gray-600 hover:bg-gray-50" aria-label="Suivant">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                            </button>
+                        </div>
+                        <div class="flex h-9 items-center rounded-lg bg-gray-100 p-1">
+                            <template x-for="v in views" :key="v.key">
+                                <button type="button" @click="calendar.changeView(v.key)" :class="[view === v.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800', v.desktop ? 'hidden md:block' : '']"
+                                        class="h-full rounded-md px-2.5 text-sm font-medium transition-colors" x-text="v.label"></button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+                <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-5">
+                    <div x-ref="calendar" class="pta-calendar" :class="{ 'can-create': config.canCreate }"></div>
+                </div>
             </div>
         </div>
 
@@ -333,38 +388,90 @@
     @endpush
 
     <style>
-        .pta-calendar { --fc-border-color: #e4e4e7; --fc-today-bg-color: #f1f6f3; --fc-page-bg-color: #fff;
-            --fc-neutral-bg-color: #fafafa; --fc-list-event-hover-bg-color: #f4f4f5; --fc-event-border-color: transparent; font-size: .8125rem; }
-        .pta-calendar .fc-toolbar.fc-header-toolbar { margin-bottom: 1rem; gap: .5rem; flex-wrap: wrap; }
-        .pta-calendar .fc-toolbar-title { font-size: 1.125rem; font-weight: 600; color: #18181b; text-transform: capitalize; }
-        .pta-calendar .fc-button { background: #fff; border: 1px solid #e4e4e7; color: #3f3f46; font-weight: 500; font-size: .8125rem;
-            padding: .4rem .75rem; border-radius: .5rem; box-shadow: 0 1px 2px rgb(0 0 0 / .04); text-transform: none; }
-        .pta-calendar .fc-button:hover { background: #f4f4f5; color: #18181b; border-color: #e4e4e7; }
-        .pta-calendar .fc-button:focus { box-shadow: 0 0 0 3px rgb(26 61 46 / .15) !important; }
-        .pta-calendar .fc-button-primary:not(:disabled).fc-button-active, .pta-calendar .fc-button-primary:not(:disabled):active {
-            background: #1a3d2e; border-color: #1a3d2e; color: #fff; }
-        .pta-calendar .fc-button-primary:disabled { background: #fff; color: #a1a1aa; border-color: #e4e4e7; opacity: 1; }
-        .pta-calendar .fc-button-group > .fc-button { border-radius: 0; }
-        .pta-calendar .fc-button-group > .fc-button:first-child { border-radius: .5rem 0 0 .5rem; }
-        .pta-calendar .fc-button-group > .fc-button:last-child { border-radius: 0 .5rem .5rem 0; }
-        .pta-calendar .fc-col-header-cell-cushion { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #71717a; padding: .5rem 0; }
-        .pta-calendar .fc-daygrid-day-number { font-size: .75rem; color: #52525b; padding: .35rem .5rem; }
-        .pta-calendar .fc-day-today .fc-daygrid-day-number { background: #1a3d2e; color: #fff; border-radius: 999px; min-width: 1.5rem; text-align: center; margin: .2rem; padding: .15rem .4rem; }
-        .pta-calendar .fc-event { border-radius: .375rem; padding: 1px 4px; cursor: pointer; font-weight: 500; }
-        .pta-calendar .fc-daygrid-dot-event { color: #27272a; }
-        .pta-calendar .fc-daygrid-dot-event:hover { background: #f4f4f5; }
-        .pta-calendar .fc-multimonth { border: 0; }
-        .pta-calendar .fc-multimonth-title { font-size: .875rem; font-weight: 600; color: #18181b; text-transform: capitalize; padding: .75rem 0 .5rem; }
-        .pta-calendar .fc-multimonth-month { padding: 0 .5rem 1rem; }
-        .pta-calendar .fc-list-day-cushion { background: #fafafa; }
-        .pta-calendar .fc-list-event-title, .pta-calendar .fc-list-event-time { font-size: .8125rem; }
-        .pta-calendar .fc-more-link { font-size: .7rem; color: #52525b; font-weight: 500; }
+        .pta-calendar { --fc-border-color: #f0f0f1; --fc-today-bg-color: #f6faf7; --fc-page-bg-color: #fff;
+            --fc-neutral-bg-color: #fafafa; --fc-list-event-hover-bg-color: #fafafa; --fc-now-indicator-color: #dc2626; font-size: .8125rem; }
+        .pta-calendar .fc-scrollgrid, .pta-calendar .fc-list, .pta-calendar .fc-multimonth { border: 0 !important; }
+        .pta-calendar .fc-scroller { overflow: visible !important; }
+        .pta-calendar .fc-scrollgrid-section > td, .pta-calendar .fc-scrollgrid-section > th { border-right: 0 !important; }
+        .pta-calendar .fc-col-header-cell { border-left: 0 !important; border-right: 0 !important; }
+        .pta-calendar .fc-col-header-cell-cushion { font-size: .6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #a1a1aa; padding: .75rem 0 .5rem; }
+
+        /* Mois */
+        .pta-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame { min-height: 6.75rem; }
+        .pta-calendar .fc-day-disabled { background: transparent !important; }
+        .pta-calendar .fc-dayGridMonth-view td.fc-daygrid-day:first-child, .pta-calendar .fc-timegrid td:first-child { border-left: 0; }
+        .pta-calendar .fc-dayGridMonth-view td.fc-daygrid-day:last-child, .pta-calendar .fc-timegrid td:last-child { border-right: 0; }
+        .pta-calendar .fc-timegrid .fc-daygrid-body .fc-daygrid-day-events { margin-bottom: .35rem; }
+        .pta-calendar .fc-daygrid-day-top { flex-direction: row; }
+        .pta-calendar .fc-daygrid-day-number { display: flex; align-items: center; justify-content: center; min-width: 1.75rem; height: 1.75rem;
+            margin: .3rem .3rem .1rem; padding: 0 .35rem; border-radius: 999px; font-size: .8125rem; font-weight: 500; color: #3f3f46; }
+        .pta-calendar .fc-day-sat:not(.fc-col-header-cell), .pta-calendar .fc-day-sun:not(.fc-col-header-cell) { background: #fcfcfc; }
+        .pta-calendar .fc-day-today { background: var(--fc-today-bg-color) !important; }
+        .pta-calendar .fc-day-today .fc-daygrid-day-number { background: #1a3d2e; color: #fff; font-weight: 600; }
+        .pta-calendar .fc-day-other .fc-daygrid-day-top { opacity: .35; }
+        .pta-calendar.can-create .fc-dayGridMonth-view .fc-daygrid-day:not(.fc-day-today):hover { background: #f7f7f8; cursor: pointer; }
+        .pta-calendar .fc-daygrid-day-events { margin: 0 .25rem; }
+        .pta-calendar .fc-more-link { font-size: .6875rem; color: #71717a; font-weight: 600; padding: 0 .35rem; }
+        .pta-calendar .fc-more-link:hover { background: none; color: #1a3d2e; }
+        .pta-calendar .fc-popover { border: 1px solid #e4e4e7; border-radius: .75rem; overflow: hidden; box-shadow: 0 12px 32px -8px rgb(0 0 0 / .18); }
+        .pta-calendar .fc-popover-header { background: #fafafa; padding: .5rem .75rem; font-weight: 600; text-transform: capitalize; }
+
+        /* Activités : pastilles teintées de la couleur de la catégorie */
+        .pta-calendar .fc-event { --c: #52606d; cursor: pointer; border: 0 !important; border-radius: .4rem;
+            background: color-mix(in srgb, var(--c) 13%, #fff) !important; color: color-mix(in srgb, var(--c) 78%, #000) !important;
+            box-shadow: inset 3px 0 0 var(--c); transition: filter .15s; }
+        .pta-calendar .fc-event:hover { filter: brightness(.96); }
+        .pta-calendar .fc-event .fc-event-main { color: inherit !important; }
+        .pta-calendar .fc-daygrid-event { padding: .2rem .45rem .2rem .6rem; margin-top: 3px; font-size: .75rem; font-weight: 500; line-height: 1.25; }
+        .pta-calendar .fc-daygrid-event .pta-time { font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
+        .pta-calendar .fc-timegrid-event { padding: .25rem .4rem .25rem .55rem; font-size: .75rem; font-weight: 500; box-shadow: inset 3px 0 0 var(--c), 0 0 0 1px #fff; }
+        .pta-calendar .fc-timegrid-event .fc-event-main-frame { flex-direction: column; align-items: flex-start; }
+
         /* Statuts */
-        .pta-calendar .pta-done { opacity: .7; }
-        .pta-calendar .pta-cancelled { opacity: .4; text-decoration: line-through; }
-        .pta-calendar .pta-postponed { opacity: .6; font-style: italic; }
+        .pta-calendar .pta-done { background: color-mix(in srgb, var(--c) 6%, #fff) !important; color: #71717a !important; }
+        .pta-calendar .pta-done .pta-mark { color: #2a6047; }
         .pta-calendar .pta-late { box-shadow: inset 3px 0 0 #dc2626; }
-        .pta-calendar .pta-mark { font-weight: 700; margin-right: 2px; }
+        .pta-calendar .pta-late .pta-mark { color: #dc2626; }
+        .pta-calendar .pta-postponed { font-style: italic; opacity: .7; }
+        .pta-calendar .pta-cancelled { background: #f4f4f5 !important; color: #a1a1aa !important; box-shadow: none; text-decoration: line-through; }
+        .pta-calendar .pta-mark { font-weight: 700; margin-right: 1px; }
+
+        /* Semaine */
+        .pta-calendar .fc-timegrid-slot { height: 2.6rem; }
+        .pta-calendar .fc-timegrid-slot-minor { border-top-color: transparent !important; }
+        .pta-calendar .fc-timegrid-slot-label-cushion, .pta-calendar .fc-timegrid-axis-cushion { font-size: .6875rem; color: #a1a1aa; }
+        .pta-calendar .fc-timeGridWeek-view .fc-col-header-cell-cushion { color: #52525b; }
+
+        /* Année : mini-mois aérés, activités en traits de couleur */
+        .pta-calendar .fc-multimonth-month { padding: .5rem .75rem 1.25rem; }
+        .pta-calendar .fc-multimonth-title { text-align: left; font-size: .875rem; font-weight: 600; color: #18181b; text-transform: capitalize;
+            padding: .5rem .35rem .4rem; cursor: pointer; }
+        .pta-calendar .fc-multimonth-title:hover { color: #2a6047; }
+        .pta-calendar .fc-multimonth .fc-scrollgrid, .pta-calendar .fc-multimonth td, .pta-calendar .fc-multimonth th { border-color: transparent !important; }
+        .pta-calendar .fc-multimonth .fc-col-header-cell-cushion { padding: .25rem 0; font-size: .625rem; }
+        .pta-calendar .fc-multimonth .fc-day-sat, .pta-calendar .fc-multimonth .fc-day-sun { background: transparent; }
+        .pta-calendar .fc-multimonth .fc-day-today { background: transparent !important; }
+        .pta-calendar .fc-multimonth .fc-daygrid-day-frame { min-height: 2.6rem; }
+        .pta-calendar .fc-multimonth .fc-daygrid-day-top { justify-content: center; }
+        .pta-calendar .fc-multimonth .fc-daygrid-day-number { font-size: .75rem; min-width: 1.6rem; height: 1.6rem; margin: .1rem 0 0; }
+        .pta-calendar .fc-multimonth .fc-daygrid-day-events { margin: 0 3px; min-height: 0; }
+        .pta-calendar .fc-multimonth .fc-daygrid-event { height: 4px; padding: 0; margin-top: 2px; border-radius: 2px; background: var(--c) !important; box-shadow: none; }
+        .pta-calendar .fc-multimonth .pta-done { opacity: .4; }
+                .pta-calendar .fc-multimonth .pta-cancelled { background: #d4d4d8 !important; }
+        .pta-calendar .fc-multimonth .fc-daygrid-more-link { font-size: .5625rem; padding: 0; margin-top: 1px; display: block; text-align: center; }
+
+        /* Liste */
+        .pta-calendar .fc-list-day-cushion { background: #fff !important; padding: 1.25rem .75rem .5rem !important; }
+        .pta-calendar .fc-list-day-text { font-size: .875rem; font-weight: 600; color: #18181b; }
+        .pta-calendar .fc-list-day-text::first-letter { text-transform: uppercase; }
+        .pta-calendar .fc-list-day-side-text { font-size: .75rem; font-weight: 400; color: #a1a1aa; text-transform: capitalize; }
+        .pta-calendar .fc-list-day th { border: 0 !important; }
+        .pta-calendar .fc-list-event { background: transparent !important; color: #27272a !important; box-shadow: none; text-decoration: none; }
+        .pta-calendar .fc-list-event td { border-color: #f4f4f5; padding: .7rem .75rem; }
+        .pta-calendar .fc-list-event-time { color: #71717a; font-variant-numeric: tabular-nums; width: 7rem; }
+        .pta-calendar .fc-list-event-dot { border-color: var(--c) !important; }
+        .pta-calendar .fc-list-event.pta-cancelled .fc-list-event-title { text-decoration: line-through; color: #a1a1aa; }
+        .pta-calendar .fc-list-empty { background: #fff; color: #71717a; }
     </style>
 
     <script>
@@ -394,6 +501,16 @@
                 errors: {},
                 busy: false,
                 toast: '',
+                view: '',
+                title: { main: '', sub: '' },
+                summary: { total: 0, done: 0, late: 0, upcoming: 0 },
+                upcoming: [],
+                views: [
+                    { key: 'multiMonthYear', label: 'Année' },
+                    { key: 'dayGridMonth', label: 'Mois' },
+                    { key: 'timeGridWeek', label: 'Semaine', desktop: true },
+                    { key: 'listMonth', label: 'Liste' },
+                ],
 
                 init() {
                     const mobile = window.matchMedia('(max-width: 767px)').matches;
@@ -401,17 +518,19 @@
                     this.calendar = new FullCalendar.Calendar(this.$refs.calendar, {
                         locale: 'fr',
                         initialView: mobile ? 'listMonth' : (saved || 'multiMonthYear'),
-                        headerToolbar: mobile
-                            ? { left: 'prev,next', center: 'title', right: 'today' }
-                            : { left: 'prev,next today', center: 'title', right: 'multiMonthYear,dayGridMonth,timeGridWeek,listMonth' },
-                        footerToolbar: mobile ? { center: 'multiMonthYear,dayGridMonth,listMonth' } : false,
-                        buttonText: { today: "Aujourd'hui", year: 'Année', month: 'Mois', week: 'Semaine', list: 'Liste' },
+                        headerToolbar: false,
                         views: {
-                            multiMonthYear: { buttonText: 'Année', multiMonthMaxColumns: 3, multiMonthMinWidth: 260 },
-                            listMonth: { buttonText: 'Liste' },
+                            multiMonthYear: { multiMonthMaxColumns: 3, multiMonthMinWidth: 240, dayHeaderFormat: { weekday: 'narrow' }, dayMaxEventRows: 3 },
+                            dayGridMonth: { dayHeaderFormat: { weekday: 'short' } },
+                            timeGridWeek: { dayHeaderFormat: { weekday: 'short', day: 'numeric' } },
                         },
+                        allDayText: 'Journée',
+                        noEventsText: 'Aucune activité sur cette période.',
                         height: 'auto',
                         firstDay: 1,
+                        fixedWeekCount: false,
+                        listDayFormat: { weekday: 'long', day: 'numeric', month: 'long' },
+                        listDaySideFormat: false,
                         dayMaxEventRows: 3,
                         eventDisplay: 'block',
                         nowIndicator: true,
@@ -435,9 +554,70 @@
                         },
                         eventDrop: (info) => this.move(info),
                         eventResize: (info) => this.move(info),
-                        datesSet: (info) => { if (!mobile) localStorage.setItem('ptaView', info.view.type); },
+                        eventDidMount: (info) => {
+                            info.el.style.setProperty('--c', info.event.extendedProps.color);
+                            if (info.view.type === 'multiMonthYear') {
+                                const p = info.event.extendedProps;
+                                info.el.title = `${info.event.title}${p.time ? ' · ' + p.time : ''} — ${this.statusLabel(p.status)}`;
+                            }
+                        },
+                        eventsSet: () => this.computeSummary(),
+                        datesSet: (info) => {
+                            this.view = info.view.type;
+                            this.setTitle(info.view);
+                            this.computeSummary();
+                            if (!mobile) localStorage.setItem('ptaView', info.view.type);
+                        },
                     });
                     this.calendar.render();
+                    // Vue année : un clic sur le nom d'un mois ouvre ce mois.
+                    this.$refs.calendar.addEventListener('click', (e) => {
+                        const month = e.target.closest('.fc-multimonth-title')?.closest('.fc-multimonth-month')?.dataset.date;
+                        if (month) this.calendar.changeView('dayGridMonth', month.slice(0, 7) + '-01');
+                    });
+                    this.loadUpcoming();
+                },
+
+                go(action) { this.calendar[action](); },
+
+                setTitle(view) {
+                    const d = view.currentStart;
+                    const month = d.toLocaleDateString('fr-FR', { month: 'long' });
+                    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+                    if (view.type === 'multiMonthYear') this.title = { main: String(d.getFullYear()), sub: '' };
+                    else if (view.type === 'timeGridWeek') {
+                        const e = new Date(view.currentEnd); e.setDate(e.getDate() - 1);
+                        const short = (x) => x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+                        this.title = { main: d.getMonth() === e.getMonth() ? `${d.getDate()} – ${short(e)}` : `${short(d)} – ${short(e)}`, sub: String(e.getFullYear()) };
+                    }
+                    else this.title = { main: cap(month), sub: String(d.getFullYear()) };
+                },
+
+                computeSummary() {
+                    if (!this.calendar) return;
+                    const { currentStart: from, currentEnd: to } = this.calendar.view;
+                    const list = this.calendar.getEvents().filter((e) => e.start >= from && e.start < to && e.extendedProps.status !== 'cancelled');
+                    const count = (s) => list.filter((e) => e.extendedProps.status === s).length;
+                    this.summary = { total: list.length, done: count('done'), late: count('late'), upcoming: count('planned') };
+                },
+
+                async loadUpcoming() {
+                    const start = new Date(); const end = new Date(); end.setDate(end.getDate() + 90);
+                    try {
+                        const events = await this.fetchEvents({ startStr: ymd(start), endStr: ymd(end) });
+                        this.upcoming = events.filter((e) => !['cancelled', 'done'].includes(e.extendedProps.status) && e.start.slice(0, 10) >= today())
+                            .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 5);
+                    } catch { this.upcoming = []; }
+                },
+
+                monthShort(date) { return new Date(date.slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''); },
+                relDay(date) {
+                    const d = new Date(date.slice(0, 10) + 'T12:00:00'); const t = new Date(today() + 'T12:00:00');
+                    const diff = Math.round((d - t) / 86400000);
+                    if (diff === 0) return "Aujourd'hui";
+                    if (diff === 1) return 'Demain';
+                    const wd = d.toLocaleDateString('fr-FR', { weekday: 'long' });
+                    return diff < 7 ? wd.charAt(0).toUpperCase() + wd.slice(1) : `${wd.charAt(0).toUpperCase() + wd.slice(1)}, dans ${diff} jours`;
                 },
 
                 async fetchEvents(info) {
@@ -454,6 +634,7 @@
                 renderEvent(arg) {
                     const p = arg.event.extendedProps;
                     const mark = { done: '✓', late: '!', postponed: '↷', cancelled: '' }[p.status] || '';
+                    if (arg.view.type === 'multiMonthYear') return { domNodes: [] };
                     const el = document.createElement('div');
                     el.className = 'fc-event-main-frame flex items-center gap-1 overflow-hidden';
                     if (arg.view.type.startsWith('list')) {
@@ -464,12 +645,12 @@
                         return { domNodes: [el] };
                     }
                     if (mark) el.append(Object.assign(document.createElement('span'), { className: 'pta-mark', textContent: mark }));
-                    if (arg.timeText && !arg.event.allDay) el.append(Object.assign(document.createElement('span'), { className: 'opacity-80', textContent: arg.timeText }));
+                    if (arg.timeText && !arg.event.allDay && arg.view.type !== 'dayGridMonth') el.append(Object.assign(document.createElement('span'), { className: 'pta-time', textContent: arg.timeText }));
                     el.append(Object.assign(document.createElement('span'), { className: 'truncate', textContent: arg.event.title }));
                     return { domNodes: [el] };
                 },
 
-                refresh() { this.calendar?.refetchEvents(); },
+                refresh() { this.calendar?.refetchEvents(); this.loadUpcoming(); },
                 toggleStatus(key) {
                     this.filters.status = this.filters.status.includes(key) ? this.filters.status.filter((s) => s !== key) : [...this.filters.status, key];
                     this.refresh();
