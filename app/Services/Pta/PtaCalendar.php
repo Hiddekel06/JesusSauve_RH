@@ -18,11 +18,25 @@ class PtaCalendar
         $from = $from->startOfDay();
         $to = $to->startOfDay();
 
+        $today = CarbonImmutable::today();
+
         return $activities->flatMap(fn (PtaActivity $activity) => $activity->isRecurring()
             ? $this->recurring($activity, $from, $to)
             : $this->single($activity, $from, $to))
+            ->map(fn ($o) => $this->autoValidate($o, $today))
             ->sortBy(fn ($o) => $o['start']->format('Y-m-d').($o['activity']->start_time ?? '00:00'))
             ->values();
+    }
+
+    /**
+     * Validation automatique : une date passée restée « prévue » compte comme réalisée.
+     * Pour la désapprouver, on la marque annulée ou reportée.
+     */
+    private function autoValidate(array $o, CarbonImmutable $today): array
+    {
+        $auto = $o['activity']->auto_validate && $o['status'] === 'planned' && $o['end']->lt($today);
+
+        return ['status' => $auto ? 'done' : $o['status'], 'auto' => $auto] + $o;
     }
 
     private function single(PtaActivity $activity, CarbonImmutable $from, CarbonImmutable $to): array

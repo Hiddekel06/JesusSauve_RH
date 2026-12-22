@@ -168,6 +168,38 @@ class PtaModuleTest extends TestCase
         $this->assertSame('postponed', $single->fresh()->status);
     }
 
+    public function test_auto_validation_marks_past_dates_done_until_disapproved(): void
+    {
+        $admin = User::factory()->create(['site_id' => $this->site->id, 'role' => 'admin']);
+        $this->actingAs($admin)->postJson(route('pta.store'), [
+            'title' => 'Culte', 'level' => 'site', 'site_id' => $this->site->id, 'start_date' => '2027-01-03', 'all_day' => true,
+            'recurrence' => 'weekly', 'recurrence_days' => [0], 'recurrence_until' => '2027-01-31', 'auto_validate' => true,
+        ])->assertOk();
+        $culte = PtaActivity::firstWhere('title', 'Culte');
+        $this->assertTrue($culte->auto_validate);
+
+        $byDate = $this->events($admin)->keyBy('start');
+        $this->assertSame('done', $byDate['2027-01-03']['extendedProps']['status']);
+        $this->assertTrue($byDate['2027-01-03']['extendedProps']['auto']);
+        $this->assertSame('planned', $byDate['2027-01-24']['extendedProps']['status'], 'Les dates à venir restent prévues.');
+        $this->assertFalse($byDate['2027-01-24']['extendedProps']['auto']);
+
+        // Désapprouver une date : elle n'a pas eu lieu.
+        $this->actingAs($admin)->patchJson(route('pta.status', $culte), ['date' => '2027-01-10', 'status' => 'cancelled', 'note' => 'Pluies'])->assertOk();
+        $this->assertSame('cancelled', $this->events($admin)->firstWhere('start', '2027-01-10')['extendedProps']['status']);
+
+        $stats = $this->actingAs($admin)->get(route('pta.tracking', ['year' => 2027]))->viewData('stats');
+        $this->assertSame(0, $stats['late']);
+        $this->assertSame(2, $stats['done']);        // 3 et 17 janvier
+        $this->assertSame(100, $stats['rate']);
+
+        // Sans répétition, l'option est ignorée.
+        $this->actingAs($admin)->putJson(route('pta.update', $culte), [
+            'title' => 'Culte', 'level' => 'site', 'site_id' => $this->site->id, 'start_date' => '2027-01-03', 'all_day' => true, 'auto_validate' => false,
+        ])->assertOk();
+        $this->assertFalse($culte->fresh()->auto_validate);
+    }
+
     public function test_drag_and_drop_moves_an_activity_or_a_single_occurrence(): void
     {
         $super = User::factory()->create(['site_id' => $this->site->id, 'role' => 'super_admin']);

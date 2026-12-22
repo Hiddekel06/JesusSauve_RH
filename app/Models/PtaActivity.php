@@ -13,7 +13,7 @@ class PtaActivity extends Model
     protected $fillable = [
         'title', 'description', 'pta_category_id', 'level', 'site_id', 'department_id',
         'start_date', 'end_date', 'start_time', 'end_time', 'location', 'responsible_id',
-        'status', 'status_note', 'recurrence', 'recurrence_interval', 'recurrence_days',
+        'status', 'status_note', 'auto_validate', 'recurrence', 'recurrence_interval', 'recurrence_days',
         'recurrence_nth', 'recurrence_until', 'created_by',
     ];
 
@@ -24,6 +24,7 @@ class PtaActivity extends Model
             'end_date' => 'immutable_date',
             'recurrence_until' => 'immutable_date',
             'recurrence_days' => 'array',
+            'auto_validate' => 'boolean',
             'recurrence_interval' => 'integer',
             'recurrence_nth' => 'integer',
         ];

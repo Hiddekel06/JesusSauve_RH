@@ -67,6 +67,8 @@ Activé par la fonctionnalité `testimonies` du type « Technique & Média ». U
 - Récurrences : hebdo (jours + intervalle), mensuel même jour, mensuel « n-ième jour » (ou dernier), annuel. Dépliées à la volée par `PtaCalendar` ; une date précise d'une série = ligne `pta_occurrences` (statut, note, nouvelle date).
 - Glisser-déposer : activité simple = dates modifiées ; série = seule la date déplacée (override).
 - Statuts : prévue / réalisée / reportée / annulée ; « en retard » = prévue et date passée (calculé, pas stocké).
+- Validation automatique (`auto_validate`, séries uniquement) : une date passée restée « prévue » compte comme réalisée (calculé dans `PtaCalendar`). Pour désapprouver : marquer Annulée ou Reportée.
+- Survol d'une activité : petite fiche d'aperçu (date, lieu, responsable, statut, bilan).
 - Suivi prévu / réalisé (`/pta/suivi`) : taux, mois par mois, par catégorie, liste « À mettre à jour ».
 - Catégories modifiables (`pta.categories`), couleurs sobres dans `config/pta.php`.
 

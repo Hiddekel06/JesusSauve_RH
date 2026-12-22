@@ -186,6 +186,7 @@ class CalendarController extends Controller
             'responsible_id' => ['nullable', 'exists:users,id'],
             'status' => ['nullable', Rule::in(PtaActivity::STATUSES)],
             'status_note' => ['nullable', 'string', 'max:2000'],
+            'auto_validate' => ['boolean'],
             'recurrence' => ['nullable', Rule::in(array_keys(config('pta.recurrences')))],
             'recurrence_interval' => ['nullable', 'integer', 'min:1', 'max:12'],
             'recurrence_days' => ['nullable', 'array'],
@@ -219,6 +220,7 @@ class CalendarController extends Controller
         }
 
         $data['status'] ??= 'planned';
+        $data['auto_validate'] = $request->boolean('auto_validate');
         if (empty($data['recurrence'])) {
             $data['recurrence'] = $data['recurrence_days'] = $data['recurrence_nth'] = $data['recurrence_until'] = null;
             $data['recurrence_interval'] = 1;
@@ -292,7 +294,8 @@ class CalendarController extends Controller
                 'activityId' => $a->id,
                 'date' => $o['date']->toDateString(),
                 'status' => $status,
-                'savedStatus' => $o['status'],
+                'savedStatus' => ($o['auto'] ?? false) ? 'planned' : $o['status'],
+                'auto' => $o['auto'] ?? false,
                 'note' => $o['note'],
                 'recurring' => $a->isRecurring(),
                 'recurrenceLabel' => $a->recurrenceLabel(),
@@ -313,6 +316,7 @@ class CalendarController extends Controller
                     'all_day' => $allDay, 'start_time' => $a->start_time ? substr($a->start_time, 0, 5) : '',
                     'end_time' => $a->end_time ? substr($a->end_time, 0, 5) : '', 'location' => $a->location,
                     'responsible_id' => $a->responsible_id, 'status' => $a->status, 'status_note' => $a->status_note,
+                    'auto_validate' => $a->auto_validate,
                     'recurrence' => $a->recurrence ?? '', 'recurrence_interval' => $a->recurrence_interval ?: 1,
                     'recurrence_days' => $a->recurrence_days ?? [], 'recurrence_nth' => $a->recurrence_nth,
                     'recurrence_until' => $a->recurrence_until?->toDateString() ?? '',

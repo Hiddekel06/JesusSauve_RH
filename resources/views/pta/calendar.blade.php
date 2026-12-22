@@ -168,7 +168,7 @@
                             <div class="min-w-0 flex-1">
                                 <p class="text-xs font-medium text-gray-500" x-text="detail.category || 'Sans catégorie'"></p>
                                 <h2 class="mt-0.5 text-lg font-semibold leading-snug text-gray-900" x-text="detail.title"></h2>
-                                <span class="mt-2 inline-flex" :class="statusBadge(detail.status)" x-text="statusLabel(detail.status)"></span>
+                                <span class="mt-2 inline-flex items-center gap-2"><span :class="statusBadge(detail.status)" x-text="statusLabel(detail.status)"></span><span x-show="detail.auto" class="text-xs text-gray-400">validée automatiquement</span></span>
                             </div>
                             <button type="button" @click="detail = null" class="btn-ghost btn-icon -mr-2" aria-label="Fermer">
                                 <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -192,6 +192,7 @@
                             {{-- Suivi --}}
                             <div x-show="detail.canManage" class="rounded-xl border border-gray-200 p-4">
                                 <p class="section-title mb-3">Suivi <span x-show="detail.recurring" class="normal-case tracking-normal text-gray-400">(cette date uniquement)</span></p>
+                                <p x-show="detail.auto" class="mb-3 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800">Validée automatiquement. Si elle n'a pas eu lieu, choisissez « Annulée » ou « Reportée ».</p>
                                 <div class="grid grid-cols-2 gap-2">
                                     <template x-for="[key, label] in Object.entries(config.statuses)" :key="key">
                                         <button type="button" @click="statusForm.status = key"
@@ -308,7 +309,7 @@
                                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
                                         <label class="label" for="a-rec">Répétition</label>
-                                        <select id="a-rec" class="input" x-model="form.recurrence">
+                                        <select id="a-rec" class="input" x-model="form.recurrence" @change="if (form.recurrence && !editingId) form.auto_validate = true">
                                             <option value="">Ne se répète pas</option>
                                             @foreach(config('pta.recurrences') as $key => $label)
                                                 <option value="{{ $key }}">{{ $label }}</option>
@@ -344,6 +345,13 @@
                                         <span x-text="weekdayName(form.start_date) + ' du mois'"></span>
                                     </div>
                                     <p class="hint" x-text="recurrenceSummary()"></p>
+                                    <label class="flex cursor-pointer items-start gap-3 rounded-lg bg-gray-50 p-3">
+                                        <input type="checkbox" class="checkbox mt-0.5" x-model="form.auto_validate">
+                                        <span>
+                                            <span class="block text-sm font-medium text-gray-900">Valider automatiquement</span>
+                                            <span class="block text-xs text-gray-500">Chaque date passée compte comme réalisée. Vous n'intervenez que si elle n'a pas eu lieu : marquez-la alors « Annulée » ou « Reportée ».</span>
+                                        </span>
+                                    </label>
                                 </div>
                             </div>
 
@@ -377,6 +385,52 @@
                 </div>
             </div>
         @endif
+
+        {{-- Aperçu au survol --}}
+        <div x-show="hover" x-cloak x-ref="hovercard" x-transition.opacity.duration.150ms
+             class="pointer-events-none fixed z-[80] w-72 rounded-xl border border-gray-200 bg-white p-4 shadow-pop"
+             :style="`left:${hoverPos.x}px;top:${hoverPos.y}px`">
+            <template x-if="hover">
+                <div>
+                    <div class="flex items-start gap-2.5">
+                        <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" :style="`background:${hover.color}`"></span>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400" x-text="hover.category || 'Sans catégorie'"></p>
+                            <p class="font-semibold leading-snug text-gray-900" x-text="hover.title"></p>
+                        </div>
+                    </div>
+                    <div class="mt-3 space-y-1.5 text-xs text-gray-600">
+                        <p class="flex items-start gap-2">
+                            <svg class="mt-px h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+                            <span><span x-text="hover.dateLabel"></span><span x-show="hover.time" x-text="' · ' + hover.time"></span></span>
+                        </p>
+                        <p class="flex items-start gap-2" x-show="hover.location">
+                            <svg class="mt-px h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+                            <span x-text="hover.location"></span>
+                        </p>
+                        <p class="flex items-start gap-2" x-show="hover.responsible">
+                            <svg class="mt-px h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+                            <span x-text="hover.responsible"></span>
+                        </p>
+                        <p class="flex items-start gap-2">
+                            <svg class="mt-px h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span x-text="hover.level"></span>
+                        </p>
+                        <p class="flex items-start gap-2" x-show="hover.recurrenceLabel">
+                            <svg class="mt-px h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                            <span x-text="hover.recurrenceLabel"></span>
+                        </p>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2 border-t border-gray-100 pt-3">
+                        <span :class="statusBadge(hover.status)" x-text="statusLabel(hover.status)"></span>
+                        <span x-show="hover.auto" class="text-[11px] text-gray-400">automatiquement</span>
+                        <span x-show="hover.moved" class="text-[11px] text-gray-400">date déplacée</span>
+                    </div>
+                    <p x-show="hover.note" class="mt-2.5 line-clamp-3 rounded-lg bg-gray-50 px-2.5 py-2 text-xs text-gray-600" x-text="hover.note"></p>
+                    <p x-show="!hover.note && hover.description" class="mt-2.5 line-clamp-3 text-xs leading-relaxed text-gray-500" x-text="hover.description"></p>
+                </div>
+            </template>
+        </div>
 
         {{-- Message éphémère --}}
         <div x-show="toast" x-cloak x-transition.opacity class="fixed bottom-6 left-1/2 z-[100] -translate-x-1/2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm text-white shadow-pop" x-text="toast"></div>
@@ -485,7 +539,7 @@
                 department_id: config.departments.length === 1 ? config.departments[0].id : '',
                 start_date: date, end_date: date, all_day: true, start_time: '09:00', end_time: '11:00',
                 location: '', responsible_id: '', recurrence: '', recurrence_interval: 1,
-                recurrence_days: [], recurrence_nth: 1, recurrence_until: '',
+                recurrence_days: [], recurrence_nth: 1, recurrence_until: '', auto_validate: false,
             });
             const days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
@@ -505,6 +559,8 @@
                 title: { main: '', sub: '' },
                 summary: { total: 0, done: 0, late: 0, upcoming: 0 },
                 upcoming: [],
+                hover: null,
+                hoverPos: { x: 0, y: 0 },
                 views: [
                     { key: 'multiMonthYear', label: 'Année' },
                     { key: 'dayGridMonth', label: 'Mois' },
@@ -543,6 +599,10 @@
                         events: (info, success, failure) => this.fetchEvents(info).then(success).catch(failure),
                         eventContent: (arg) => this.renderEvent(arg),
                         eventClick: (info) => this.openDetail(info.event),
+                        eventMouseEnter: (info) => this.showHover(info),
+                        eventMouseLeave: () => this.hideHover(),
+                        eventDragStart: () => this.hideHover(),
+                        eventResizeStart: () => this.hideHover(),
                         dateClick: (info) => config.canCreate && this.openCreate(info.dateStr.slice(0, 10), info.allDay ? null : info.dateStr.slice(11, 16)),
                         select: (info) => {
                             if (!config.canCreate) return;
@@ -556,10 +616,6 @@
                         eventResize: (info) => this.move(info),
                         eventDidMount: (info) => {
                             info.el.style.setProperty('--c', info.event.extendedProps.color);
-                            if (info.view.type === 'multiMonthYear') {
-                                const p = info.event.extendedProps;
-                                info.el.title = `${info.event.title}${p.time ? ' · ' + p.time : ''} — ${this.statusLabel(p.status)}`;
-                            }
                         },
                         eventsSet: () => this.computeSummary(),
                         datesSet: (info) => {
@@ -576,9 +632,30 @@
                         if (month) this.calendar.changeView('dayGridMonth', month.slice(0, 7) + '-01');
                     });
                     this.loadUpcoming();
+                    window.addEventListener('scroll', () => this.hideHover(), { passive: true });
                 },
 
                 go(action) { this.calendar[action](); },
+
+                // Aperçu léger au survol (souris uniquement).
+                showHover(info) {
+                    if (!window.matchMedia('(hover: hover)').matches) return;
+                    clearTimeout(this._hoverT);
+                    this._hoverT = setTimeout(() => {
+                        this.hover = { title: info.event.title, ...info.event.extendedProps };
+                        this.placeHover(info.el);
+                        this.$nextTick(() => this.placeHover(info.el));
+                    }, 180);
+                },
+                placeHover(el) {
+                    const r = el.getBoundingClientRect();
+                    const w = 288, h = this.$refs.hovercard?.offsetHeight || 220, m = 12;
+                    const x = Math.max(m, Math.min(r.left, document.documentElement.clientWidth - w - m));
+                    let y = r.bottom + 8;
+                    if (y + h > document.documentElement.clientHeight - m) y = Math.max(m, r.top - h - 8);
+                    this.hoverPos = { x, y };
+                },
+                hideHover() { clearTimeout(this._hoverT); this.hover = null; },
 
                 setTitle(view) {
                     const d = view.currentStart;
@@ -664,7 +741,8 @@
 
                 openDetail(event) {
                     this.detail = { title: event.title, ...event.extendedProps };
-                    this.statusForm = { status: event.extendedProps.savedStatus, note: event.extendedProps.note ?? '' };
+                    this.hideHover();
+                    this.statusForm = { status: event.extendedProps.auto ? 'done' : event.extendedProps.savedStatus, note: event.extendedProps.note ?? '' };
                 },
 
                 openCreate(date = null, time = null, endDate = null) {
@@ -735,6 +813,7 @@
                     this.errors = {};
                     const payload = { ...this.form,
                         recurrence: this.form.recurrence || null, recurrence_until: this.form.recurrence_until || null,
+                        auto_validate: !!this.form.recurrence && !!this.form.auto_validate,
                         pta_category_id: this.form.pta_category_id || null, responsible_id: this.form.responsible_id || null,
                         site_id: this.form.site_id || null, department_id: this.form.department_id || null,
                         start_time: this.form.all_day ? null : this.form.start_time, end_time: this.form.all_day ? null : (this.form.end_time || null) };
