@@ -160,14 +160,14 @@
                 </div>
 
                 {{-- Téléphone --}}
-                <div class="relative mx-auto aspect-[9/19.5] h-[34rem] max-w-full rounded-[2.75rem] bg-gray-950 p-[0.55rem] shadow-xl ring-1 ring-gray-800 lg:h-auto lg:w-[17.5rem]">
+                <div class="relative mx-auto aspect-[9/19.5] h-[34rem] max-w-full rounded-[2.75rem] bg-gray-950 p-[0.55rem] shadow-xl ring-1 ring-gray-800 lg:h-auto lg:w-[16rem]">
                     {{-- Boutons latéraux --}}
                     <span class="absolute -left-[3px] top-[18%] h-[6%] w-[3px] rounded-l bg-gray-800"></span>
                     <span class="absolute -left-[3px] top-[27%] h-[10%] w-[3px] rounded-l bg-gray-800"></span>
                     <span class="absolute -right-[3px] top-[24%] h-[13%] w-[3px] rounded-r bg-gray-800"></span>
                     <div class="relative h-full w-full overflow-hidden rounded-[2.25rem] bg-white">
                         {{-- Barre d'état + encoche --}}
-                        <div class="absolute inset-x-0 top-0 z-20 flex h-9 items-center justify-between px-6 text-[11px] font-semibold"
+                        <div class="absolute inset-x-0 top-0 z-20 flex h-9 items-center justify-between px-5 text-[11px] font-semibold"
                              :class="slide === 0 ? 'text-white' : 'text-gray-900'">
                             <span x-text="previewTime()"></span>
                             <span class="flex items-center gap-1">
@@ -176,7 +176,7 @@
                                 <span class="relative ml-0.5 flex h-2.5 w-5 items-center rounded-[3px] border border-current p-[1px] opacity-90"><span class="h-full w-3/4 rounded-[1px] bg-current"></span></span>
                             </span>
                         </div>
-                        <span class="absolute left-1/2 top-2 z-30 h-[1.35rem] w-[5.5rem] -translate-x-1/2 rounded-full bg-gray-950"></span>
+                        <span class="absolute left-1/2 top-2 z-30 h-[1.3rem] w-[4.5rem] -translate-x-1/2 rounded-full bg-gray-950"></span>
                         {{-- Barre d'accueil --}}
                         <span class="absolute bottom-1.5 left-1/2 z-30 h-1 w-24 -translate-x-1/2 rounded-full" :class="slide === 0 ? 'bg-white/80' : 'bg-gray-900/80'"></span>
 
