@@ -77,4 +77,15 @@ class SitesPageTest extends TestCase
 
         $this->assertTrue(Site::where('name', 'Jésus Sauve Montréal')->firstOrFail()->isLocated());
     }
+
+    public function test_example_sites_seeder_places_sites_around_the_world_without_duplicates(): void
+    {
+        $this->seed(\Database\Seeders\ExampleSitesSeeder::class);
+        $this->seed(\Database\Seeders\ExampleSitesSeeder::class);
+
+        $count = count(\Database\Seeders\ExampleSitesSeeder::SITES);
+        $this->assertSame($count, Site::whereIn('name', \Database\Seeders\ExampleSitesSeeder::names())->count());
+        $this->assertSame($count, Site::whereNotNull('latitude')->count());
+        $this->assertTrue(Site::where('name', 'Jésus Sauve Montréal')->first()->country->code === 'CA');
+    }
 }

@@ -16,7 +16,15 @@
 
     {{-- Carte --}}
     <div class="relative overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5">
-        <div x-ref="map" class="site-map dakar-map isolate h-[calc(100vh-18.5rem)] min-h-[480px]"></div>
+        <div x-ref="map" class="dakar-map isolate h-[calc(100vh-18.5rem)] min-h-[480px]" :class="streets ? 'site-map' : 'is-flat'"></div>
+
+        {{-- Plan des rues à la demande --}}
+        <button x-show="loaded" x-cloak type="button" @click="toggleStreets()"
+                :class="streets ? 'bg-[#0f2d52] text-white' : 'bg-white/95 text-gray-700 hover:text-gray-900'"
+                class="absolute right-4 top-[5.5rem] z-[500] flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium shadow-md ring-1 ring-black/5 transition">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/></svg>
+            Plan des rues
+        </button>
 
         {{-- Filtre d'affichage --}}
         <div x-show="loaded" x-cloak class="absolute left-4 top-4 z-[500] inline-flex rounded-xl bg-white/95 p-1 text-xs font-medium shadow-md ring-1 ring-black/5 backdrop-blur">
@@ -29,9 +37,9 @@
 
         {{-- Légende --}}
         <div x-show="loaded" x-cloak class="absolute bottom-6 left-4 z-[500] space-y-1.5 rounded-xl bg-white/95 px-3 py-2.5 text-[11px] text-gray-600 shadow-md ring-1 ring-black/5">
-            <p class="flex items-center gap-2"><span class="h-3 w-4 rounded-sm border border-[#1d5fa8] bg-[#1d5fa8]/40"></span> Commune où l'église est présente</p>
-            <p class="flex items-center gap-2"><span class="h-3 w-4 rounded-sm border border-dashed border-slate-400 bg-white"></span> Commune à atteindre</p>
-            <p class="flex items-center gap-2"><span class="h-0.5 w-4 bg-[#0f2d52]"></span> Limite de département</p>
+            <p class="flex items-center gap-2"><span class="h-3 w-4 rounded-sm bg-[#6f9fd4]"></span> Commune où l'église est présente</p>
+            <p class="flex items-center gap-2"><span class="h-3 w-4 rounded-sm bg-[#f3efe6] ring-1 ring-black/10"></span> Commune à atteindre</p>
+            <p class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#0f2d52] ring-2 ring-white"></span> Site de l'église</p>
         </div>
 
         <p x-show="!loaded && !failed" class="absolute inset-0 z-[400] flex items-center justify-center text-xs text-gray-400">Chargement de la carte de Dakar…</p>
@@ -128,12 +136,12 @@
     <script>
         function dakarMap(sites, countryId, canCreate) {
             // Objets Leaflet gardés hors de l'état réactif d'Alpine.
-            let map = null, regionBounds = null;
+            let map = null, regionBounds = null, tiles = null, hovered = null;
             const layers = new Map(), labels = new Map(), depLayers = {};
             return {
                 sites, countryId, canCreate,
                 started: false, loaded: false, failed: false,
-                communes: [], departements: [], filter: 'all', activeDep: null,
+                communes: [], departements: [], filter: 'all', activeDep: null, streets: false,
                 selected: null, clickPoint: null, search: '',
                 get coveredCount() { return this.communes.filter((c) => c.sites.length).length; },
                 get searchResults() {
@@ -159,12 +167,12 @@
                     } catch (e) { this.failed = true; return; }
                     if (typeof L === 'undefined') { this.failed = true; return; }
 
-                    map = L.map(this.$refs.map, { zoomControl: false, minZoom: 10 });
+                    map = L.map(this.$refs.map, { zoomControl: false, minZoom: 10, zoomSnap: 0.25 }).setView([14.75, -17.35], 11);
                     L.control.zoom({ position: 'topright' }).addTo(map);
-                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 19,
-                        attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-                    }).addTo(map);
+                    // Fond : la mer en bleu pâle ; le plan des rues OpenStreetMap s'affiche à la demande.
+                    tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+                    map.attributionControl.setPrefix(false);
+                    map.attributionControl.addAttribution('Limites &copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 
                     // Communes : on rattache chaque site à la commune qui le contient.
                     const list = [];
@@ -173,8 +181,8 @@
                             sites: this.sites.filter((s) => this.contains(f.geometry, s.lng, s.lat)) };
                         const layer = L.geoJSON(f, { style: () => this.style(c) }).addTo(map);
                         layer.bindTooltip(() => `<strong>${this.escape(c.name)}</strong><br>${c.sites.length ? c.sites.length + (c.sites.length > 1 ? ' sites' : ' site') : 'À atteindre'}`, { sticky: true, className: 'dakar-tip' });
-                        layer.on('mouseover', () => layer.setStyle({ weight: 2.5, fillOpacity: this.style(c).fillOpacity + 0.15 }));
-                        layer.on('mouseout', () => layer.setStyle(this.style(c)));
+                        layer.on('mouseover', () => { hovered = c.name; layer.setStyle(this.style(c)); });
+                        layer.on('mouseout', () => { hovered = null; layer.setStyle(this.style(c)); });
                         layer.on('click', (e) => this.select(c, e.latlng));
                         layers.set(c.name, layer);
                         labels.set(c.name, L.tooltip({ permanent: true, direction: 'center', className: 'commune-label', interactive: false })
@@ -185,7 +193,7 @@
 
                     // Départements : traits plus épais, au-dessus des communes.
                     for (const f of deps.features) {
-                        const layer = L.geoJSON(f, { interactive: false, style: { color: '#0f2d52', weight: 2.2, fill: false, opacity: 0.8 } }).addTo(map);
+                        const layer = L.geoJSON(f, { interactive: false, style: { color: '#8c8473', weight: 1.4, fill: false, opacity: 0.55 } }).addTo(map);
                         depLayers[f.properties.name] = layer;
                     }
                     this.departements = deps.features.map((f) => {
@@ -195,7 +203,7 @@
 
                     // Nos sites.
                     for (const s of this.sites) {
-                        L.marker([s.lat, s.lng], { icon: sitePin() }).addTo(map)
+                        L.circleMarker([s.lat, s.lng], { radius: s.hq ? 7 : 6, color: '#ffffff', weight: 2.5, fillColor: s.hq ? '#f0b429' : '#0f2d52', fillOpacity: 1 }).addTo(map)
                             .bindPopup(`<strong>${this.escape(s.name)}</strong><br>${s.members} ${s.members > 1 ? 'membres' : 'membre'}<br><a href="${s.url}">Ouvrir le site →</a>`);
                     }
 
@@ -206,17 +214,26 @@
                     new ResizeObserver(() => map.invalidateSize()).observe(this.$refs.map);
                     this.loaded = true;
                 },
+                // Aplats doux séparés par de fins traits blancs ; la commune choisie passe en doré.
                 style(c) {
                     const covered = c.sites.length > 0;
-                    const dim = (this.filter === 'covered' && !covered) || (this.filter === 'todo' && covered);
-                    const isSel = this.selected?.name === c.name;
-                    if (covered) return { color: '#1d5fa8', weight: isSel ? 3 : 1.4, fillColor: '#1d5fa8', fillOpacity: dim ? 0.04 : 0.38, opacity: dim ? 0.25 : 1 };
-                    return { color: isSel ? '#b45309' : '#64748b', weight: isSel ? 3 : 1, dashArray: isSel ? null : '4 3', fillColor: this.filter === 'todo' ? '#f59e0b' : '#ffffff', fillOpacity: dim ? 0.02 : (this.filter === 'todo' ? 0.22 : 0.08), opacity: dim ? 0.3 : 0.9 };
+                    const isSel = this.selected?.name === c.name, isHover = hovered === c.name;
+                    let fill;
+                    if (isSel) fill = '#f0c869';
+                    else if (covered) fill = this.filter === 'todo' ? '#e6ebf1' : (isHover ? '#5b8fca' : '#6f9fd4');
+                    else if (this.filter === 'todo') fill = isHover ? '#f3cf96' : '#f7ddb0';
+                    else fill = this.filter === 'covered' ? '#efece6' : (isHover ? '#e8e1d2' : '#f3efe6');
+                    return { color: '#ffffff', weight: isSel ? 2.5 : 1.2, opacity: 1, fillColor: fill, fillOpacity: this.streets ? 0.5 : 1 };
+                },
+                toggleStreets() {
+                    this.streets = !this.streets;
+                    this.streets ? tiles.addTo(map).bringToBack() : tiles.remove();
+                    this.restyle();
                 },
                 restyle() { this.communes.forEach((c) => layers.get(c.name).setStyle(this.style(c))); },
                 setFilter(f) { this.filter = f; this.restyle(); },
                 toggleLabels() {
-                    const show = map.getZoom() >= 12;
+                    const show = map.getZoom() >= 11.5;
                     labels.forEach((label) => (show ? label.addTo(map) : label.remove()));
                 },
                 select(c, latlng) {
@@ -259,9 +276,10 @@
         }
     </script>
     <style>
+        .dakar-map { background: #dbe8f3; }
         .dakar-map .leaflet-tile-pane { filter: saturate(.35) brightness(1.05); }
         .dakar-tip { font-size: 12px; border-radius: 8px; border: 0; box-shadow: 0 4px 14px rgba(15, 45, 82, .18); }
-        .commune-label { background: transparent; border: 0; box-shadow: none; padding: 0; font-size: 10.5px; font-weight: 600; color: #0f2d52; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; white-space: nowrap; }
+        .commune-label { background: transparent; border: 0; box-shadow: none; padding: 0; font-size: 10.5px; font-weight: 600; color: #3d3a33; letter-spacing: .01em; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; white-space: nowrap; }
         .commune-label::before { display: none; }
     </style>
 @endonce

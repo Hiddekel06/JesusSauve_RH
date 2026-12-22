@@ -36,7 +36,7 @@
         {{-- Liste des sites : un clic fait tourner le globe jusqu'au site --}}
         @if($globeSites->isNotEmpty())
             <div x-show="ready" x-cloak x-transition.opacity.duration.700ms
-                 class="no-scrollbar absolute bottom-6 left-6 right-6 flex gap-2 overflow-x-auto pb-1 sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-8 lg:w-64 lg:flex-col lg:overflow-visible">
+                 class="no-scrollbar absolute bottom-6 left-6 right-6 flex gap-2 overflow-x-auto pb-1 sm:left-8 lg:bottom-8 lg:left-auto lg:right-8 lg:top-8 lg:w-64 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:pb-0 lg:pr-1">
                 @foreach($globeSites as $i => $gs)
                     <button type="button" @click="focusSite({{ $i }})"
                             :class="active === {{ $i }} ? 'bg-white ring-[#1d5fa8]/50 shadow-md' : 'bg-white/70 ring-black/5 hover:bg-white'"
@@ -280,6 +280,8 @@
                 },
                 // Sites très proches (ex. Dakar et Thiès) : un seul nom affiché, les autres au survol.
                 markClusters() {
+                    // Beaucoup de sites : seul le siège garde son nom affiché, les autres au survol.
+                    if (this.sites.length > 8) { this.sites.forEach((s) => (s.grouped = !s.hq)); return; }
                     const ordered = [...this.sites].sort((a, b) => (b.hq ? 1 : 0) - (a.hq ? 1 : 0));
                     const shown = [];
                     for (const s of ordered) {
