@@ -108,7 +108,7 @@
                     </button>
                 </div>
 
-                <nav class="flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4">
+                <nav class="flex-1 space-y-6 no-scrollbar overflow-y-auto overflow-x-hidden px-3 py-4">
                     @foreach($sections as $sectionName => $items)
                         @continue(empty($items))
                         <div class="space-y-1">

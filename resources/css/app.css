@@ -123,5 +123,5 @@
 }
 
 /* Onglets défilants sur mobile, sans barre de défilement visible */
-.tabs { scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
+.tabs, .no-scrollbar { scrollbar-width: none; }
+.tabs::-webkit-scrollbar, .no-scrollbar::-webkit-scrollbar { display: none; }
