@@ -8,52 +8,47 @@
         'hq' => $s->is_headquarters,
         'url' => route('sites.show', $s),
     ])->values();
-    $countryNames = $sites->pluck('country.name')->filter()->unique()->sort()->values();
     $unplaced = $sites->count() - $globeSites->count();
 @endphp
-<section class="relative mb-8 overflow-hidden rounded-3xl bg-[#0b1c15] text-white"
-         x-data="sitesGlobe(@js($globeSites))" x-init="init()">
+<section class="relative overflow-hidden rounded-3xl bg-[#0b1c15] text-white"
+         x-data="sitesGlobe(@js($globeSites))" x-init="watchVisible()">
     <div class="pointer-events-none absolute inset-0 opacity-[0.06]" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 18px 18px;"></div>
 
-    <div class="relative grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        {{-- Texte et chiffres --}}
-        <div class="flex flex-col justify-center px-6 pb-2 pt-8 sm:px-10 lg:py-12">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300/80">Notre présence</p>
-            <h2 class="mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-                Implantés dans {{ $stats['countries'] }} pays,<br class="hidden sm:block">
-                <span class="text-emerald-200/90">{{ $stats['sites'] }} {{ $stats['sites'] > 1 ? 'sites' : 'site' }}</span> au service de l'Évangile.
-            </h2>
-            @if($countryNames->isNotEmpty())
-                <div class="mt-5 flex flex-wrap gap-2">
-                    @foreach($countryNames as $name)
-                        <span class="rounded-full bg-white/[0.08] px-3 py-1 text-xs font-medium text-white/85 ring-1 ring-white/10">{{ $name }}</span>
-                    @endforeach
-                </div>
-            @endif
+    <div class="relative h-[calc(100vh-18.5rem)] min-h-[480px]">
+        <div x-ref="globe" class="absolute inset-0 cursor-grab active:cursor-grabbing"></div>
 
-            <dl class="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
-                @foreach([['Sites', $stats['sites']], ['Membres', $stats['members']], ['Départements', $stats['departments']]] as [$label, $value])
-                    <div>
-                        <dd class="text-2xl font-semibold tracking-tight">{{ number_format($value, 0, ',', ' ') }}</dd>
-                        <dt class="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-white/50">{{ $label }}</dt>
-                    </div>
-                @endforeach
-            </dl>
-
+        {{-- Titre --}}
+        <div class="pointer-events-none absolute left-6 top-6 sm:left-8 sm:top-8">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300/80">Nos implantations</p>
+            <p class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                {{ $stats['countries'] }} pays · {{ $stats['sites'] }} {{ $stats['sites'] > 1 ? 'sites' : 'site' }}
+            </p>
             @if($unplaced > 0)
-                <p class="mt-6 text-xs text-white/50">
-                    {{ $unplaced }} {{ $unplaced > 1 ? 'sites ne sont' : 'site n\'est' }} pas encore {{ $unplaced > 1 ? 'placés' : 'placé' }} sur la carte.
-                </p>
+                <p class="mt-1 text-xs text-white/45">{{ $unplaced }} {{ $unplaced > 1 ? 'sites ne sont' : 'site n\'est' }} pas encore {{ $unplaced > 1 ? 'placés' : 'placé' }} sur la carte.</p>
             @endif
         </div>
 
-        {{-- Globe --}}
-        <div class="relative h-[340px] sm:h-[420px] lg:h-[460px]">
-            <div x-ref="globe" class="absolute inset-0 cursor-grab active:cursor-grabbing"></div>
-            <p x-show="!ready && !failed" class="absolute inset-0 flex items-center justify-center text-xs text-white/40">Chargement du globe…</p>
-            <p x-show="failed" x-cloak class="absolute inset-0 flex items-center justify-center px-8 text-center text-xs text-white/50">Le globe n'a pas pu s'afficher sur cet appareil.</p>
-            <p x-show="ready" x-cloak class="pointer-events-none absolute bottom-4 right-5 text-[11px] text-white/35">Faites glisser pour tourner le globe</p>
-        </div>
+        {{-- Liste des sites : un clic fait tourner le globe jusqu'au site --}}
+        @if($globeSites->isNotEmpty())
+            <div x-show="ready" x-cloak x-transition.opacity.duration.700ms
+                 class="no-scrollbar absolute bottom-6 left-6 right-6 flex gap-2 overflow-x-auto pb-1 sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-8 lg:w-64 lg:flex-col lg:overflow-visible">
+                @foreach($globeSites as $i => $gs)
+                    <button type="button" @click="focusSite({{ $i }})"
+                            :class="active === {{ $i }} ? 'bg-white/15 ring-emerald-300/50' : 'bg-white/[0.06] ring-white/10 hover:bg-white/10'"
+                            class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 backdrop-blur transition">
+                        <span class="h-2 w-2 shrink-0 rounded-full {{ $gs['hq'] ? 'bg-amber-200 shadow-[0_0_10px_rgba(253,230,138,.9)]' : 'bg-emerald-200 shadow-[0_0_10px_rgba(110,231,183,.9)]' }}"></span>
+                        <span class="min-w-0">
+                            <span class="block truncate text-sm font-medium">{{ $gs['name'] }}</span>
+                            <span class="block truncate text-[11px] text-white/50">{{ $gs['country'] ?? '' }}{{ $gs['hq'] ? ' · Siège' : '' }}</span>
+                        </span>
+                    </button>
+                @endforeach
+            </div>
+        @endif
+
+        <p x-show="!ready && !failed && started" class="absolute inset-0 flex items-center justify-center text-xs text-white/40">Chargement de la carte…</p>
+        <p x-show="failed" x-cloak class="absolute inset-0 flex items-center justify-center px-8 text-center text-xs text-white/50">La carte n'a pas pu s'afficher sur cet appareil.</p>
+        <p x-show="ready" x-cloak class="pointer-events-none absolute bottom-3 left-1/2 hidden -translate-x-1/2 text-[11px] text-white/35 lg:block">Faites glisser pour tourner · molette pour zoomer</p>
     </div>
 </section>
 
@@ -63,8 +58,24 @@
     <script>
         function sitesGlobe(sites) {
             return {
-                sites, ready: false, failed: false, globe: null, labels: [],
-                async init() {
+                sites, ready: false, failed: false, started: false, globe: null, labels: [], active: null,
+                // Le globe ne se dessine qu'une fois visible (ouverture de l'onglet « La carte »).
+                watchVisible() {
+                    const io = new IntersectionObserver((entries) => {
+                        if (entries[0].isIntersecting && !this.started) { this.started = true; io.disconnect(); this.start(); }
+                    });
+                    io.observe(this.$refs.globe);
+                },
+                focusSite(i) {
+                    const s = this.sites[i];
+                    if (!this.globe || !s) return;
+                    this.active = i;
+                    this.globe.controls().autoRotate = false;
+                    clearTimeout(this._resume);
+                    this.globe.pointOfView({ lat: s.lat, lng: s.lng, altitude: 0.9 }, 1800);
+                    this._resume = setTimeout(() => { this.globe.controls().autoRotate = true; this.active = null; }, 9000);
+                },
+                async start() {
                     if (typeof Globe === 'undefined') { this.failed = true; return; }
                     const el = this.$refs.globe;
                     let world;
@@ -133,7 +144,7 @@
                         globe.htmlElementsData(this.sites)
                             .htmlLat('lat').htmlLng('lng').htmlAltitude(0.012)
                             .htmlElement((s) => this.label(s));
-                        globe.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: 2.25 }, 2200);
+                        globe.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: el.clientWidth < 640 ? 3 : 2.05 }, 2200);
                         setTimeout(() => this.updateLabels(), 50);
                     }, 3900);
 

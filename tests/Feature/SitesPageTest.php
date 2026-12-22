@@ -25,7 +25,7 @@ class SitesPageTest extends TestCase
             ->assertSee('Placer sur la carte')
             ->assertSee('miniMap($el, 14.6695, -17.432)', false)
             ->assertSee('google.com/maps/dir', false)
-            ->assertSee('Implantés dans 1 pays')
+            ->assertSee('1 pays · 2 sites')
             ->assertSee('1 site n\'est pas encore placé');
     }
 
