@@ -160,7 +160,7 @@
                 </div>
 
                 {{-- Téléphone --}}
-                <div class="relative mx-auto aspect-[9/19.5] h-[34rem] max-w-full rounded-[2.75rem] bg-gray-950 p-[0.55rem] shadow-xl ring-1 ring-gray-800 lg:h-auto lg:w-[16rem]">
+                <div class="relative mx-auto aspect-[9/19.5] h-[34rem] max-w-full rounded-[2.75rem] bg-gray-950 p-[0.55rem] shadow-xl ring-1 ring-gray-800 lg:aspect-[9/18] lg:h-auto lg:w-[16rem]">
                     {{-- Boutons latéraux --}}
                     <span class="absolute -left-[3px] top-[18%] h-[6%] w-[3px] rounded-l bg-gray-800"></span>
                     <span class="absolute -left-[3px] top-[27%] h-[10%] w-[3px] rounded-l bg-gray-800"></span>
