@@ -14,7 +14,7 @@
 
         <div class="space-y-6">
             {{-- En-tête dans la colonne de gauche : l'aperçu peut ainsi occuper toute la hauteur à droite --}}
-            <x-page-header title="Nouveau message" subtitle="La notification part sur l'application ; ajoutez un SMS ou un email si besoin." class="!mb-0">
+            <x-page-header title="Nouveau message" subtitle="Écrivez votre message et choisissez qui doit le recevoir." class="!mb-0">
                 <x-slot name="actions">
                     <a href="{{ route('communication.index') }}" class="btn-secondary">Annuler</a>
                 </x-slot>
@@ -37,7 +37,7 @@
                     </div>
 
                     <p x-show="type === 'all'" class="text-sm text-gray-500">
-                        Toutes les personnes de votre périmètre ({{ $reach }} au total).
+                        Le message sera envoyé à tout le monde, soit {{ $reach }} personnes.
                     </p>
 
                     <template x-if="['sites', 'departments', 'roles'].includes(type)">
@@ -119,7 +119,7 @@
                            :class="channels.includes('sms') ? 'border-brand-800 bg-brand-50/60' : 'border-gray-200 hover:border-gray-300'">
                         <span class="flex items-center justify-between text-sm font-semibold text-gray-900">SMS
                             <input type="checkbox" name="channels[]" value="sms" x-model="channels" class="checkbox" @disabled(! $smsEnabled)></span>
-                        <span class="mt-1 block text-xs text-gray-600">{{ $smsEnabled ? 'Payant : à réserver aux messages importants.' : 'Pas encore configuré.' }}</span>
+                        <span class="mt-1 block text-xs text-gray-600">{{ $smsEnabled ? 'Chaque SMS est payant.' : 'Pas encore configuré.' }}</span>
                         <span class="mt-2 block text-xs text-gray-500"><span class="font-semibold text-gray-900" x-text="counts.phone ?? '…'"></span> avec un numéro
                             <span x-show="channels.includes('sms')" x-text="' · ' + smsSegments() + ' SMS chacun'"></span></span>
                     </label>
@@ -127,7 +127,7 @@
                            :class="channels.includes('email') ? 'border-brand-800 bg-brand-50/60' : 'border-gray-200 hover:border-gray-300'">
                         <span class="flex items-center justify-between text-sm font-semibold text-gray-900">Email
                             <input type="checkbox" name="channels[]" value="email" x-model="channels" class="checkbox" @disabled(! $mailEnabled)></span>
-                        <span class="mt-1 block text-xs text-gray-600">{{ $mailEnabled ? 'Pour les messages longs ou à garder.' : 'Pas encore configuré.' }}</span>
+                        <span class="mt-1 block text-xs text-gray-600">{{ $mailEnabled ? 'Idéal pour un message long.' : 'Pas encore configuré.' }}</span>
                         <span class="mt-2 block text-xs text-gray-500"><span class="font-semibold text-gray-900" x-text="counts.email ?? '…'"></span> avec un email</span>
                     </label>
                 </div>

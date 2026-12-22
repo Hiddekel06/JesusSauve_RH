@@ -1,5 +1,5 @@
 <x-app-layout title="Communication">
-    <x-page-header title="Communication" subtitle="Envoyez une notification aux membres, et au besoin un SMS ou un email.">
+    <x-page-header title="Communication" subtitle="Prévenez les membres en quelques clics.">
         <x-slot name="actions">
             @can('roles.manage')
                 <a href="{{ route('communication.settings') }}" class="btn-secondary">Paramètres d'envoi</a>

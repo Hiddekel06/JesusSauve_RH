@@ -3,7 +3,7 @@
     $secret = fn ($k) => $secretsSet[$k] ? 'Enregistré — laisser vide pour ne pas changer' : '';
 @endphp
 <x-app-layout title="Paramètres d'envoi">
-    <x-page-header title="Paramètres d'envoi" subtitle="Serveur email, fournisseur SMS et notifications automatiques. Les identifiants sont stockés chiffrés.">
+    <x-page-header title="Paramètres d'envoi" subtitle="Réglez l'envoi des emails et des SMS. Vos mots de passe sont enregistrés en toute sécurité.">
         <x-slot name="actions">
             <a href="{{ route('communication.index') }}" class="btn-secondary">Retour aux messages</a>
         </x-slot>
@@ -21,8 +21,8 @@
                 <span class="badge-brand mt-0.5">Actif</span>
                 <div>
                     <h2 class="card-title">Notifications sur l'application</h2>
-                    <p class="mt-1 text-sm text-gray-600">Elles partent automatiquement avec chaque message, vers tous les appareils où la personne les a activées. Rien à configurer : les clés de sécurité sont générées par l'application.</p>
-                    <p class="mt-1 text-xs text-gray-500">Elles nécessitent l'adresse sécurisée (https) de l'application, une fois en ligne.</p>
+                    <p class="mt-1 text-sm text-gray-600">Elles partent avec chaque message, sur les téléphones où la personne les a activées. Il n'y a rien à régler.</p>
+                    <p class="mt-1 text-xs text-gray-500">Elles fonctionneront une fois l'application mise en ligne (adresse en https).</p>
                 </div>
             </div>
         </div>
