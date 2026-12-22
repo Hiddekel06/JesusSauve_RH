@@ -46,7 +46,15 @@ class PtaModuleTest extends TestCase
 
     private function events(User $user, string $start = '2027-01-01', string $end = '2027-02-01', array $params = [])
     {
-        return collect($this->actingAs($user)->getJson(route('pta.events', ['start' => $start, 'end' => $end] + $params))->assertOk()->json());
+        $json = $this->actingAs($user)->getJson(route('pta.events', ['start' => $start, 'end' => $end] + $params))->assertOk()->json();
+
+        // Même forme que côté navigateur : les infos de l'activité sont fusionnées dans chaque date.
+        return collect($json['events'])->map(function ($e) use ($json) {
+            $e['extendedProps'] = ($e['extendedProps'] ?? []) + ['status' => 'planned', 'auto' => false, 'note' => null]
+                + $json['activities'][$e['extendedProps']['activityId']];
+
+            return $e;
+        });
     }
 
     private function payload(array $override = []): array
@@ -238,6 +246,31 @@ class PtaModuleTest extends TestCase
         // Marquer réalisée depuis la page de suivi (formulaire classique).
         $this->actingAs($admin)->patch(route('pta.status', $culte), ['date' => '2027-01-17', 'status' => 'done'])->assertRedirect();
         $this->assertSame(0, $this->actingAs($admin)->get(route('pta.tracking', ['year' => 2027]))->viewData('stats')['late']);
+    }
+
+    public function test_bulk_validation_from_tracking(): void
+    {
+        $admin = User::factory()->create(['site_id' => $this->site->id, 'role' => 'admin']);
+        $culte = $this->activity(['title' => 'Culte', 'level' => 'site', 'site_id' => $this->site->id, 'start_date' => '2027-01-03', 'end_date' => '2027-01-03', 'recurrence' => 'weekly', 'recurrence_days' => [0]]);
+        $single = $this->activity(['title' => 'Formation', 'level' => 'site', 'site_id' => $this->site->id, 'start_date' => '2027-01-08', 'end_date' => '2027-01-08']);
+        $other = $this->activity(['title' => 'Ailleurs', 'level' => 'site', 'site_id' => $this->otherSite->id]);
+        $this->actingAs($admin)->patchJson(route('pta.status', $culte), ['date' => '2027-01-03', 'status' => 'planned', 'note' => 'Bilan gardé']);
+
+        $this->assertSame(4, $this->actingAs($admin)->get(route('pta.tracking', ['year' => 2027]))->viewData('stats')['late']); // 3, 10, 17 janv. + formation
+
+        $this->actingAs($admin)->from(route('pta.tracking'))->patch(route('pta.status.bulk'), [
+            'status' => 'done',
+            'items' => ["{$culte->id}|2027-01-03", "{$culte->id}|2027-01-10", "{$single->id}|2027-01-08", "{$other->id}|2027-01-10"],
+        ])->assertRedirect(route('pta.tracking'))->assertSessionHas('status', '3 activités marquées « réalisée ».');
+
+        $this->assertSame('done', $single->fresh()->status);
+        $this->assertSame('planned', $other->fresh()->status, 'Hors de sa portée : ignorée.');
+        $this->assertSame('Bilan gardé', $culte->occurrences()->whereDate('date', '2027-01-03')->value('note'));
+        $this->assertSame(1, $this->actingAs($admin)->get(route('pta.tracking', ['year' => 2027]))->viewData('stats')['late']); // 17 janvier
+
+        $member = User::factory()->create(['site_id' => $this->site->id]);
+        $this->actingAs($member)->patch(route('pta.status.bulk'), ['status' => 'done', 'items' => ["{$single->id}|2027-01-08"]])->assertForbidden();
+        $this->actingAs($admin)->patchJson(route('pta.status.bulk'), ['status' => 'done', 'items' => []])->assertStatus(422);
     }
 
     public function test_categories_are_managed_with_permission(): void

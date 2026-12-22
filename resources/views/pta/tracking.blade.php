@@ -96,23 +96,61 @@
     </div>
 
     {{-- En retard --}}
-    <div class="card mt-6">
+    @php
+        $selectable = $late->where('canManage', true)->map(fn ($o) => $o['activity']->id.'|'.$o['date']->toDateString())->values();
+    @endphp
+    <div class="card mt-6" x-data="{ selected: [], all: @js($selectable) }">
         <div class="card-header">
             <div>
                 <h2 class="card-title">À mettre à jour</h2>
                 <p class="card-subtitle">Activités dont la date est passée et qui ne sont pas marquées réalisées.</p>
             </div>
-            <span class="badge-gray">{{ $late->count() }}</span>
+            <div class="flex items-center gap-3">
+                @if($selectable->isNotEmpty())
+                    <button type="button" class="link text-sm" @click="selected = selected.length === all.length ? [] : [...all]"
+                            x-text="selected.length === all.length ? 'Tout désélectionner' : 'Tout sélectionner'"></button>
+                @endif
+                <span class="badge-gray">{{ $stats['late'] }}</span>
+            </div>
         </div>
         @if($late->isEmpty())
             <p class="empty">Tout est à jour. 👍</p>
         @else
+            {{-- Barre d'actions groupées --}}
+            <form id="bulk-form" method="POST" action="{{ route('pta.status.bulk') }}" x-show="selected.length" x-cloak x-transition.opacity
+                  class="flex flex-wrap items-center gap-2 border-b border-brand-100 bg-brand-50 px-6 py-3">
+                @csrf @method('PATCH')
+                <template x-for="item in selected" :key="item"><input type="hidden" name="items[]" :value="item"></template>
+                <span class="mr-auto text-sm font-medium text-brand-900" x-text="selected.length + (selected.length > 1 ? ' activités sélectionnées' : ' activité sélectionnée')"></span>
+                <button name="status" value="done" class="btn-primary btn-sm">✓ Marquer réalisées</button>
+                <button name="status" value="postponed" class="btn-secondary btn-sm">Reportées</button>
+                <button name="status" value="cancelled" class="btn-secondary btn-sm">Annulées</button>
+                <button type="button" class="btn-ghost btn-sm" @click="selected = []">Annuler</button>
+            </form>
             <div class="table-wrap">
                 <table class="data-table">
-                    <thead><tr><th>Activité</th><th>Date</th><th>Pour</th><th class="w-0"></th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th class="w-0 pr-0">
+                                @if($selectable->isNotEmpty())
+                                    <input type="checkbox" class="checkbox" aria-label="Tout sélectionner"
+                                           :checked="all.length && selected.length === all.length"
+                                           :indeterminate="selected.length > 0 && selected.length < all.length"
+                                           @change="selected = $event.target.checked ? [...all] : []">
+                                @endif
+                            </th>
+                            <th>Activité</th><th>Date</th><th>Pour</th><th class="w-0"></th>
+                        </tr>
+                    </thead>
                     <tbody>
                         @foreach($late as $o)
-                            <tr>
+                            @php $key = $o['activity']->id.'|'.$o['date']->toDateString(); @endphp
+                            <tr :class="selected.includes('{{ $key }}') && 'bg-brand-50/60'">
+                                <td class="pr-0">
+                                    @if($o['canManage'])
+                                        <input type="checkbox" class="checkbox" value="{{ $key }}" x-model="selected" aria-label="Sélectionner {{ $o['activity']->title }}">
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="flex items-center gap-2">
                                         <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: {{ $o['activity']->category?->hex() ?? config('pta.colors.slate.hex') }}"></span>
@@ -137,6 +175,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($stats['late'] > $late->count())
+                <p class="border-t border-gray-100 px-6 py-3 text-xs text-gray-500">Les {{ $late->count() }} plus anciennes sont affichées. Validez-les pour voir les suivantes.</p>
+            @endif
         @endif
     </div>
 

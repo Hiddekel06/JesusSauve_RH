@@ -143,14 +143,18 @@
                         </div>
                         <div class="flex h-9 items-center rounded-lg bg-gray-100 p-1">
                             <template x-for="v in views" :key="v.key">
-                                <button type="button" @click="calendar.changeView(v.key)" :class="[view === v.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800', v.desktop ? 'hidden md:block' : '']"
+                                <button type="button" @click="setView(v.key)" :class="[view === v.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800', v.desktop ? 'hidden md:block' : '']"
                                         class="h-full rounded-md px-2.5 text-sm font-medium transition-colors" x-text="v.label"></button>
                             </template>
                         </div>
                     </div>
                 </div>
                 <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-5">
-                    <div x-ref="calendar" class="pta-calendar" :class="{ 'can-create': config.canCreate }"></div>
+                    <div x-show="year" x-cloak class="pta-year" x-html="yearHtml"
+                         @click="yearClick($event)" @mouseover="yearOver($event)" @mouseout="yearOut($event)"></div>
+                    <div x-show="!year">
+                        <div x-ref="calendar" class="pta-calendar" :class="{ 'can-create': config.canCreate }"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -390,7 +394,28 @@
         <div x-show="hover" x-cloak x-ref="hovercard" x-transition.opacity.duration.150ms
              class="pointer-events-none fixed z-[80] w-72 rounded-xl border border-gray-200 bg-white p-4 shadow-pop"
              :style="`left:${hoverPos.x}px;top:${hoverPos.y}px`">
-            <template x-if="hover">
+            <template x-if="hover && hover.day">
+                <div>
+                    <p class="text-xs font-semibold text-gray-900" x-text="hover.label"></p>
+                    <div class="mt-2.5 space-y-2.5">
+                        <template x-for="it in hover.items.slice(0, 6)" :key="it.id">
+                            <div class="flex items-start gap-2">
+                                <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :style="`background:${it.color}`"></span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-medium leading-snug text-gray-900" x-text="it.title"></p>
+                                    <p class="text-[11px] text-gray-500">
+                                        <span x-text="it.time || 'Toute la journée'"></span> ·
+                                        <span :class="{ 'text-red-600': it.status === 'late', 'text-brand-700': it.status === 'done' }" x-text="statusLabel(it.status) + (it.auto ? ' (auto)' : '')"></span>
+                                    </p>
+                                </div>
+                            </div>
+                        </template>
+                        <p x-show="hover.items.length > 6" class="text-[11px] text-gray-400" x-text="`+ ${hover.items.length - 6} autre(s)`"></p>
+                    </div>
+                    <p class="mt-3 border-t border-gray-100 pt-2 text-[11px] text-gray-400" x-text="hover.items.length === 1 ? 'Cliquer pour ouvrir' : 'Cliquer pour voir le mois'"></p>
+                </div>
+            </template>
+            <template x-if="hover && !hover.day">
                 <div>
                     <div class="flex items-start gap-2.5">
                         <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" :style="`background:${hover.color}`"></span>
@@ -496,23 +521,24 @@
         .pta-calendar .fc-timegrid-slot-label-cushion, .pta-calendar .fc-timegrid-axis-cushion { font-size: .6875rem; color: #a1a1aa; }
         .pta-calendar .fc-timeGridWeek-view .fc-col-header-cell-cushion { color: #52525b; }
 
-        /* Année : mini-mois aérés, activités en traits de couleur */
-        .pta-calendar .fc-multimonth-month { padding: .5rem .75rem 1.25rem; }
-        .pta-calendar .fc-multimonth-title { text-align: left; font-size: .875rem; font-weight: 600; color: #18181b; text-transform: capitalize;
-            padding: .5rem .35rem .4rem; cursor: pointer; }
-        .pta-calendar .fc-multimonth-title:hover { color: #2a6047; }
-        .pta-calendar .fc-multimonth .fc-scrollgrid, .pta-calendar .fc-multimonth td, .pta-calendar .fc-multimonth th { border-color: transparent !important; }
-        .pta-calendar .fc-multimonth .fc-col-header-cell-cushion { padding: .25rem 0; font-size: .625rem; }
-        .pta-calendar .fc-multimonth .fc-day-sat, .pta-calendar .fc-multimonth .fc-day-sun { background: transparent; }
-        .pta-calendar .fc-multimonth .fc-day-today { background: transparent !important; }
-        .pta-calendar .fc-multimonth .fc-daygrid-day-frame { min-height: 2.6rem; }
-        .pta-calendar .fc-multimonth .fc-daygrid-day-top { justify-content: center; }
-        .pta-calendar .fc-multimonth .fc-daygrid-day-number { font-size: .75rem; min-width: 1.6rem; height: 1.6rem; margin: .1rem 0 0; }
-        .pta-calendar .fc-multimonth .fc-daygrid-day-events { margin: 0 3px; min-height: 0; }
-        .pta-calendar .fc-multimonth .fc-daygrid-event { height: 4px; padding: 0; margin-top: 2px; border-radius: 2px; background: var(--c) !important; box-shadow: none; }
-        .pta-calendar .fc-multimonth .pta-done { opacity: .4; }
-                .pta-calendar .fc-multimonth .pta-cancelled { background: #d4d4d8 !important; }
-        .pta-calendar .fc-multimonth .fc-daygrid-more-link { font-size: .5625rem; padding: 0; margin-top: 1px; display: block; text-align: center; }
+        /* Année (vue maison, légère) */
+        .pta-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.75rem 2.25rem; padding: 1rem .5rem 1.25rem; }
+        .pta-ytitle { display: flex; width: 100%; align-items: baseline; justify-content: space-between; padding: 0 .3rem .6rem; font-size: .875rem; font-weight: 600; color: #18181b; }
+        .pta-ytitle:hover { color: #2a6047; }
+        .pta-ytitle em { font-style: normal; font-size: .6875rem; font-weight: 400; color: #a1a1aa; }
+        .pta-ygrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; }
+        .pta-ywd { padding-bottom: .35rem; text-align: center; font-size: .625rem; font-weight: 600; color: #a1a1aa; }
+        .pta-yday { display: flex; height: 2.4rem; flex-direction: column; align-items: center; padding-top: .15rem; border-radius: .5rem; font-size: .75rem; color: #52525b; }
+        .pta-yday:hover { background: #f4f4f5; }
+        .pta-yday.we { color: #a1a1aa; }
+        .pta-yday .n { display: flex; height: 1.5rem; min-width: 1.5rem; align-items: center; justify-content: center; border-radius: 999px; }
+        .pta-yday.has .n { font-weight: 600; color: #18181b; }
+        .pta-yday.today .n { background: #1a3d2e; color: #fff; }
+        .pta-yday .dots { display: flex; height: 5px; gap: 2px; margin-top: 1px; }
+        .pta-yday .dots i { width: 5px; height: 5px; border-radius: 999px; }
+        .pta-yday .dots i.s-done { opacity: .4; }
+        .pta-yday .dots i.s-cancelled { background: #d4d4d8 !important; }
+        .pta-yday .dots i.s-late { box-shadow: 0 0 0 1.5px #fecaca; }
 
         /* Liste */
         .pta-calendar .fc-list-day-cushion { background: #fff !important; padding: 1.25rem .75rem .5rem !important; }
@@ -561,8 +587,13 @@
                 upcoming: [],
                 hover: null,
                 hoverPos: { x: 0, y: 0 },
+                activities: {},
+                year: null,
+                yearHtml: '',
+                yearEvents: [],
+                yearDays: {},
                 views: [
-                    { key: 'multiMonthYear', label: 'Année' },
+                    { key: 'year', label: 'Année' },
                     { key: 'dayGridMonth', label: 'Mois' },
                     { key: 'timeGridWeek', label: 'Semaine', desktop: true },
                     { key: 'listMonth', label: 'Liste' },
@@ -573,10 +604,9 @@
                     const saved = localStorage.getItem('ptaView');
                     this.calendar = new FullCalendar.Calendar(this.$refs.calendar, {
                         locale: 'fr',
-                        initialView: mobile ? 'listMonth' : (saved || 'multiMonthYear'),
+                        initialView: mobile ? 'listMonth' : (['year', 'multiMonthYear', null].includes(saved) ? 'dayGridMonth' : saved),
                         headerToolbar: false,
                         views: {
-                            multiMonthYear: { multiMonthMaxColumns: 3, multiMonthMinWidth: 240, dayHeaderFormat: { weekday: 'narrow' }, dayMaxEventRows: 3 },
                             dayGridMonth: { dayHeaderFormat: { weekday: 'short' } },
                             timeGridWeek: { dayHeaderFormat: { weekday: 'short', day: 'numeric' } },
                         },
@@ -614,11 +644,10 @@
                         },
                         eventDrop: (info) => this.move(info),
                         eventResize: (info) => this.move(info),
-                        eventDidMount: (info) => {
-                            info.el.style.setProperty('--c', info.event.extendedProps.color);
-                        },
+                        eventDidMount: (info) => info.el.style.setProperty('--c', info.event.backgroundColor),
                         eventsSet: () => this.computeSummary(),
                         datesSet: (info) => {
+                            if (this.year) return;
                             this.view = info.view.type;
                             this.setTitle(info.view);
                             this.computeSummary();
@@ -626,23 +655,148 @@
                         },
                     });
                     this.calendar.render();
-                    // Vue année : un clic sur le nom d'un mois ouvre ce mois.
-                    this.$refs.calendar.addEventListener('click', (e) => {
-                        const month = e.target.closest('.fc-multimonth-title')?.closest('.fc-multimonth-month')?.dataset.date;
-                        if (month) this.calendar.changeView('dayGridMonth', month.slice(0, 7) + '-01');
-                    });
+                    if (!mobile && ['year', 'multiMonthYear', null].includes(saved)) this.showYear(new Date().getFullYear());
                     this.loadUpcoming();
                     window.addEventListener('scroll', () => this.hideHover(), { passive: true });
                 },
 
-                go(action) { this.calendar[action](); },
+                go(action) {
+                    if (!this.year) { this.calendar[action](); return; }
+                    this.showYear(action === 'today' ? new Date().getFullYear() : this.year + (action === 'next' ? 1 : -1));
+                },
+
+                setView(key) {
+                    if (key === 'year') { this.showYear(this.calendar.getDate().getFullYear()); return; }
+                    this.year = null;
+                    this.hideHover();
+                    localStorage.setItem('ptaView', key);
+                    this.$nextTick(() => {
+                        this.calendar.changeView(key);
+                        this.calendar.updateSize();
+                        this.view = key;
+                        this.setTitle(this.calendar.view);
+                        this.computeSummary();
+                    });
+                },
+
+                openMonth(date) {
+                    this.year = null;
+                    this.hideHover();
+                    localStorage.setItem('ptaView', 'dayGridMonth');
+                    this.$nextTick(() => {
+                        this.calendar.changeView('dayGridMonth', date);
+                        this.calendar.updateSize();
+                        this.view = 'dayGridMonth';
+                        this.setTitle(this.calendar.view);
+                        this.computeSummary();
+                    });
+                },
+
+                // Fusionne une date avec les informations communes de son activité.
+                full(title, props) { return { title, ...(this.activities[props.activityId] ?? {}), status: 'planned', ...props }; },
+
+                // ---- Vue Année : grille maison, une pastille de couleur par activité ----
+                showYear(y) {
+                    this.year = y;
+                    this.view = 'year';
+                    this.title = { main: String(y), sub: '' };
+                    localStorage.setItem('ptaView', 'year');
+                    if (this._yearShown === y) this.yearSummary(); else this.renderYear(y, []);
+                    this.loadYear();
+                },
+
+                async loadYear() {
+                    const y = this.year;
+                    if (this._yearShown !== y) this.yearEvents = [];
+                    let events;
+                    try { events = await this.fetchEvents({ startStr: `${y}-01-01`, endStr: `${y + 1}-01-01` }); } catch { return this.notify('Chargement impossible.'); }
+                    if (this.year !== y) return;
+                    this.yearEvents = events;
+                    this.renderYear(y, events);
+                    this.yearSummary();
+                },
+
+                yearSummary() {
+                    const list = this.yearEvents.filter((e) => e.extendedProps.status !== 'cancelled' && e.start.startsWith(String(this.year)));
+                    const count = (st) => list.filter((e) => e.extendedProps.status === st).length;
+                    this.summary = { total: list.length, done: count('done'), late: count('late'), upcoming: count('planned') };
+                },
+
+                renderYear(y, events) {
+                    const map = {};
+                    const counts = Array(12).fill(0);
+                    for (const e of events) {
+                        const act = this.activities[e.extendedProps.activityId] ?? {};
+                        const item = { id: e.id, title: e.title, color: e.backgroundColor, status: e.extendedProps.status, auto: e.extendedProps.auto, time: act.time, ev: e };
+                        const d = new Date(e.start.slice(0, 10) + 'T12:00:00');
+                        const last = e.end ? new Date(e.end.slice(0, 10) + 'T12:00:00') : new Date(d);
+                        if (e.allDay && e.end) last.setDate(last.getDate() - 1);
+                        if (d.getFullYear() === y && e.extendedProps.status !== 'cancelled') counts[d.getMonth()]++;
+                        for (let i = 0; d <= last && i < 62; i++, d.setDate(d.getDate() + 1)) {
+                            if (d.getFullYear() !== y) continue;
+                            (map[ymd(d)] ??= []).push(item);
+                        }
+                    }
+                    const now = today();
+                    let html = '';
+                    for (let m = 0; m < 12; m++) {
+                        const first = new Date(y, m, 1, 12);
+                        const label = first.toLocaleDateString('fr-FR', { month: 'long' });
+                        html += `<div><button type="button" class="pta-ytitle" data-month="${ymd(first)}"><span>${label.charAt(0).toUpperCase() + label.slice(1)}</span>`
+                            + (counts[m] ? `<em>${counts[m]} activité${counts[m] > 1 ? 's' : ''}</em>` : '') + '</button><div class="pta-ygrid">'
+                            + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => `<span class="pta-ywd">${l}</span>`).join('')
+                            + '<span></span>'.repeat((first.getDay() + 6) % 7);
+                        for (let day = 1, n = new Date(y, m + 1, 0).getDate(); day <= n; day++) {
+                            const date = ymd(new Date(y, m, day, 12));
+                            const items = map[date] ?? [];
+                            const wd = new Date(y, m, day).getDay();
+                            const cls = ['pta-yday', items.length && 'has', date === now && 'today', (wd === 0 || wd === 6) && 'we'].filter(Boolean).join(' ');
+                            const dots = items.slice(0, 4).map((it) => `<i class="s-${it.status}" style="background:${it.color}"></i>`).join('');
+                            html += `<button type="button" class="${cls}" data-date="${date}"><span class="n">${day}</span><span class="dots">${dots}</span></button>`;
+                        }
+                        html += '</div></div>';
+                    }
+                    this.yearDays = map;
+                    this.yearHtml = html;
+                    this._yearShown = y;
+                },
+
+                yearClick(e) {
+                    const month = e.target.closest('[data-month]')?.dataset.month;
+                    if (month) return this.openMonth(month);
+                    const date = e.target.closest('[data-date]')?.dataset.date;
+                    if (!date) return;
+                    const items = this.yearDays[date] ?? [];
+                    if (items.length === 1) this.openDetail(items[0].ev);
+                    else if (items.length > 1) this.openMonth(date);
+                    else if (config.canCreate) this.openCreate(date);
+                },
+                yearOver(e) {
+                    const cell = e.target.closest('[data-date]');
+                    if (!cell || cell === this._hoverCell) return;
+                    this._hoverCell = cell;
+                    const items = this.yearDays[cell.dataset.date];
+                    if (!items?.length || !window.matchMedia('(hover: hover)').matches) return this.hideHover();
+                    clearTimeout(this._hoverT);
+                    this._hoverT = setTimeout(() => {
+                        const label = new Date(cell.dataset.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+                        this.hover = { day: true, label: label.charAt(0).toUpperCase() + label.slice(1), items };
+                        this.placeHover(cell);
+                        this.$nextTick(() => this.placeHover(cell));
+                    }, 120);
+                },
+                yearOut(e) {
+                    if (e.relatedTarget?.closest?.('[data-date]') === this._hoverCell) return;
+                    this._hoverCell = null;
+                    this.hideHover();
+                },
 
                 // Aperçu léger au survol (souris uniquement).
                 showHover(info) {
                     if (!window.matchMedia('(hover: hover)').matches) return;
                     clearTimeout(this._hoverT);
                     this._hoverT = setTimeout(() => {
-                        this.hover = { title: info.event.title, ...info.event.extendedProps };
+                        this.hover = this.full(info.event.title, info.event.extendedProps);
                         this.placeHover(info.el);
                         this.$nextTick(() => this.placeHover(info.el));
                     }, 180);
@@ -661,8 +815,7 @@
                     const d = view.currentStart;
                     const month = d.toLocaleDateString('fr-FR', { month: 'long' });
                     const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-                    if (view.type === 'multiMonthYear') this.title = { main: String(d.getFullYear()), sub: '' };
-                    else if (view.type === 'timeGridWeek') {
+                    if (view.type === 'timeGridWeek') {
                         const e = new Date(view.currentEnd); e.setDate(e.getDate() - 1);
                         const short = (x) => x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
                         this.title = { main: d.getMonth() === e.getMonth() ? `${d.getDate()} – ${short(e)}` : `${short(d)} – ${short(e)}`, sub: String(e.getFullYear()) };
@@ -671,7 +824,7 @@
                 },
 
                 computeSummary() {
-                    if (!this.calendar) return;
+                    if (!this.calendar || this.year) return;
                     const { currentStart: from, currentEnd: to } = this.calendar.view;
                     const list = this.calendar.getEvents().filter((e) => e.start >= from && e.start < to && e.extendedProps.status !== 'cancelled');
                     const count = (s) => list.filter((e) => e.extendedProps.status === s).length;
@@ -683,7 +836,8 @@
                     try {
                         const events = await this.fetchEvents({ startStr: ymd(start), endStr: ymd(end) });
                         this.upcoming = events.filter((e) => !['cancelled', 'done'].includes(e.extendedProps.status) && e.start.slice(0, 10) >= today())
-                            .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 5);
+                            .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 5)
+                            .map((e) => ({ ...e, extendedProps: this.full(e.title, e.extendedProps) }));
                     } catch { this.upcoming = []; }
                 },
 
@@ -705,20 +859,22 @@
                     if (this.filters.department_id) params.set('department_id', this.filters.department_id);
                     const res = await fetch(`${config.eventsUrl}?${params}`, { headers: { Accept: 'application/json' } });
                     if (!res.ok) throw new Error('Chargement impossible');
-                    return res.json();
+                    const data = await res.json();
+                    Object.assign(this.activities, data.activities);
+                    return data.events;
                 },
 
                 renderEvent(arg) {
                     const p = arg.event.extendedProps;
                     const mark = { done: '✓', late: '!', postponed: '↷', cancelled: '' }[p.status] || '';
-                    if (arg.view.type === 'multiMonthYear') return { domNodes: [] };
                     const el = document.createElement('div');
                     el.className = 'fc-event-main-frame flex items-center gap-1 overflow-hidden';
                     if (arg.view.type.startsWith('list')) {
                         el.innerHTML = '';
                         el.append(Object.assign(document.createElement('span'), { className: 'pta-mark', textContent: mark }));
                         el.append(document.createTextNode(arg.event.title));
-                        if (p.location) el.append(Object.assign(document.createElement('span'), { className: 'text-gray-400 font-normal', textContent: ' · ' + p.location }));
+                        const location = this.activities[p.activityId]?.location;
+                        if (location) el.append(Object.assign(document.createElement('span'), { className: 'text-gray-400 font-normal', textContent: ' · ' + location }));
                         return { domNodes: [el] };
                     }
                     if (mark) el.append(Object.assign(document.createElement('span'), { className: 'pta-mark', textContent: mark }));
@@ -727,7 +883,7 @@
                     return { domNodes: [el] };
                 },
 
-                refresh() { this.calendar?.refetchEvents(); this.loadUpcoming(); },
+                refresh() { if (this.year) this.loadYear(); else this.calendar?.refetchEvents(); this.loadUpcoming(); },
                 toggleStatus(key) {
                     this.filters.status = this.filters.status.includes(key) ? this.filters.status.filter((s) => s !== key) : [...this.filters.status, key];
                     this.refresh();
@@ -740,9 +896,9 @@
                 weekdayName(date) { return date ? days[new Date(date + 'T12:00:00').getDay()] : ''; },
 
                 openDetail(event) {
-                    this.detail = { title: event.title, ...event.extendedProps };
+                    this.detail = this.full(event.title, event.extendedProps);
                     this.hideHover();
-                    this.statusForm = { status: event.extendedProps.auto ? 'done' : event.extendedProps.savedStatus, note: event.extendedProps.note ?? '' };
+                    this.statusForm = { status: this.detail.auto ? 'done' : (this.detail.savedStatus ?? 'planned'), note: this.detail.note ?? '' };
                 },
 
                 openCreate(date = null, time = null, endDate = null) {

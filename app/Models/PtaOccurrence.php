@@ -15,6 +15,18 @@ class PtaOccurrence extends Model
         return ['date' => 'date', 'new_date' => 'date'];
     }
 
+    /**
+     * Occurrence existante pour cette date d'origine, ou une nouvelle (non enregistrée).
+     * Recherche par whereDate : selon la base, la date peut être stockée avec une heure.
+     */
+    public static function for(int $activityId, string $date): self
+    {
+        $date = substr($date, 0, 10);
+
+        return static::where('pta_activity_id', $activityId)->whereDate('date', $date)->first()
+            ?? new static(['pta_activity_id' => $activityId, 'date' => $date]);
+    }
+
     public function activity(): BelongsTo
     {
         return $this->belongsTo(PtaActivity::class, 'pta_activity_id');

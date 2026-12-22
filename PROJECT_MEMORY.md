@@ -68,6 +68,8 @@ Activé par la fonctionnalité `testimonies` du type « Technique & Média ». U
 - Glisser-déposer : activité simple = dates modifiées ; série = seule la date déplacée (override).
 - Statuts : prévue / réalisée / reportée / annulée ; « en retard » = prévue et date passée (calculé, pas stocké).
 - Validation automatique (`auto_validate`, séries uniquement) : une date passée restée « prévue » compte comme réalisée (calculé dans `PtaCalendar`). Pour désapprouver : marquer Annulée ou Reportée.
+- Vue Année maison (pas FullCalendar multiMonth, trop lent) : grille HTML légère avec points de couleur, rendue dans `renderYear()`. L'API `/pta/evenements` renvoie `{events, activities}` : les infos communes d'une série ne sont envoyées qu'une fois.
+- Suivi : sélection multiple + validation groupée (`PATCH /pta/statuts`, `bulkStatus`), bilans existants conservés. `PtaOccurrence::for()` retrouve une date par `whereDate` (SQLite stocke l'heure).
 - Survol d'une activité : petite fiche d'aperçu (date, lieu, responsable, statut, bilan).
 - Suivi prévu / réalisé (`/pta/suivi`) : taux, mois par mois, par catégorie, liste « À mettre à jour ».
 - Catégories modifiables (`pta.categories`), couleurs sobres dans `config/pta.php`.

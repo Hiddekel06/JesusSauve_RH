@@ -86,6 +86,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/activites/{activity}', [Pta\CalendarController::class, 'destroy'])->name('destroy');
         Route::patch('/activites/{activity}/deplacer', [Pta\CalendarController::class, 'move'])->name('move');
         Route::patch('/activites/{activity}/statut', [Pta\CalendarController::class, 'status'])->name('status');
+        Route::patch('/statuts', [Pta\CalendarController::class, 'bulkStatus'])->middleware('permission:pta.manage')->name('status.bulk');
 
         Route::middleware('permission:pta.categories')->group(function () {
             Route::get('/categories', [Pta\CategoryController::class, 'index'])->name('categories.index');

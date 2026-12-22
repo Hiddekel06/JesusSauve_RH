@@ -74,7 +74,7 @@ class TrackingController extends Controller
             ],
             'months' => $months,
             'byCategory' => $byCategory,
-            'late' => $occurrences->where('display', 'late')->sortBy(fn ($o) => $o['start'])->take(50)
+            'late' => $occurrences->where('display', 'late')->sortBy(fn ($o) => $o['start'])->take(300)
                 ->map(fn ($o) => $o + ['canManage' => PtaAccess::canManageActivity($user, $o['activity'])])->values(),
         ]);
     }

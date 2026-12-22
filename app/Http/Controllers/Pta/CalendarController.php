@@ -13,6 +13,7 @@ use App\Services\Pta\PtaAccess;
 use App\Services\Pta\PtaCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -37,7 +38,11 @@ class CalendarController extends Controller
         ]);
     }
 
-    /** Occurrences au format FullCalendar pour la période affichée. */
+    /**
+     * Occurrences au format FullCalendar pour la période affichée.
+     * Les informations communes à une série (lieu, responsable, formulaire…) sont envoyées une seule fois
+     * dans « activities », pour garder une réponse légère même sur une année entière.
+     */
     public function events(Request $request)
     {
         $request->validate(['start' => ['required', 'date'], 'end' => ['required', 'date']]);
@@ -59,16 +64,18 @@ class CalendarController extends Controller
 
         $today = CarbonImmutable::now(config('attendance.default_timezone'))->startOfDay();
         $statuses = $request->filled('status') ? (array) $request->input('status') : null;
-        $manageable = [];
+        $details = [];
 
-        return response()->json($this->calendar->occurrences($activities, $from, $to)
+        $events = $this->calendar->occurrences($activities, $from, $to)
             ->filter(fn ($o) => ! $statuses || in_array($this->displayStatus($o, $today), $statuses, true))
-            ->map(function ($o) use ($user, $today, &$manageable) {
+            ->map(function ($o) use ($user, $today, &$details) {
                 $a = $o['activity'];
-                $canManage = $manageable[$a->id] ??= PtaAccess::canManageActivity($user, $a);
+                $details[$a->id] ??= $this->activityDetails($a, PtaAccess::canManageActivity($user, $a));
 
-                return $this->toEvent($o, $canManage, $today);
-            })->values());
+                return $this->toEvent($o, $details[$a->id]['canManage'], $today);
+            })->values();
+
+        return response()->json(['events' => $events, 'activities' => (object) $details]);
     }
 
     public function store(Request $request)
@@ -113,7 +120,7 @@ class CalendarController extends Controller
         $start = CarbonImmutable::parse($data['start']);
 
         if ($activity->isRecurring()) {
-            $occurrence = PtaOccurrence::firstOrNew(['pta_activity_id' => $activity->id, 'date' => CarbonImmutable::parse($data['date'])->toDateString()]);
+            $occurrence = PtaOccurrence::for($activity->id, CarbonImmutable::parse($data['date'])->toDateString());
             $occurrence->new_date = $start->toDateString() === $occurrence->date?->toDateString() ? null : $start->toDateString();
             $occurrence->status ??= 'planned';
             $occurrence->save();
@@ -143,6 +150,44 @@ class CalendarController extends Controller
         return $this->done($request, 'Activité déplacée.');
     }
 
+    /**
+     * Mise à jour groupée depuis le suivi : plusieurs dates (« idActivité|AAAA-MM-JJ ») passent au même statut.
+     * Les bilans déjà saisis sont conservés ; les dates hors de portée de l'utilisateur sont ignorées.
+     */
+    public function bulkStatus(Request $request)
+    {
+        $data = $request->validate([
+            'items' => ['required', 'array', 'max:500'],
+            'items.*' => ['string', 'regex:/^\d+\|\d{4}-\d{2}-\d{2}$/'],
+            'status' => ['required', Rule::in(['done', 'postponed', 'cancelled'])],
+        ], ['items.required' => 'Cochez au moins une activité.']);
+
+        $items = collect($data['items'])->unique()->map(fn ($item) => explode('|', $item));
+        $activities = PtaActivity::whereIn('id', $items->pluck(0)->unique())->get()->keyBy('id');
+        $user = $request->user();
+        $done = 0;
+
+        DB::transaction(function () use ($items, $activities, $user, $data, &$done) {
+            foreach ($items as [$id, $date]) {
+                $activity = $activities->get((int) $id);
+                if (! $activity || ! PtaAccess::canManageActivity($user, $activity)) {
+                    continue;
+                }
+                if ($activity->isRecurring()) {
+                    PtaOccurrence::for($activity->id, $date)->fill(['status' => $data['status']])->save();
+                } else {
+                    $activity->update(['status' => $data['status']]);
+                }
+                $done++;
+            }
+        });
+
+        abort_if($done === 0, 403);
+        $label = mb_strtolower(config('pta.statuses.'.$data['status']));
+
+        return $this->done($request, $done > 1 ? "$done activités marquées « $label »." : "1 activité marquée « $label ».");
+    }
+
     /** Statut (prévue, réalisée, reportée, annulée) et bilan, pour une activité ou une date d'une série. */
     public function status(Request $request, PtaActivity $activity)
     {
@@ -157,10 +202,8 @@ class CalendarController extends Controller
             if (empty($data['date'])) {
                 throw ValidationException::withMessages(['date' => 'La date de l\'occurrence est requise.']);
             }
-            PtaOccurrence::updateOrCreate(
-                ['pta_activity_id' => $activity->id, 'date' => CarbonImmutable::parse($data['date'])->toDateString()],
-                ['status' => $data['status'], 'note' => $data['note'] ?? null],
-            );
+            PtaOccurrence::for($activity->id, CarbonImmutable::parse($data['date'])->toDateString())
+                ->fill(['status' => $data['status'], 'note' => $data['note'] ?? null])->save();
         } else {
             $activity->update(['status' => $data['status'], 'status_note' => $data['note'] ?? null]);
         }
@@ -273,8 +316,6 @@ class CalendarController extends Controller
         $a = $o['activity'];
         $status = self::displayStatus($o, $today);
         $allDay = $a->isAllDay();
-        $color = $a->category?->hex() ?? config('pta.colors.slate.hex');
-        $time = $allDay ? null : substr($a->start_time, 0, 5).($a->end_time ? ' – '.substr($a->end_time, 0, 5) : '');
 
         return [
             'id' => $a->id.'-'.$o['date']->format('Ymd'),
@@ -284,44 +325,51 @@ class CalendarController extends Controller
                 ? $o['end']->addDay()->toDateString()
                 : $o['end']->toDateString().'T'.substr($a->end_time ?? $a->start_time, 0, 5),
             'allDay' => $allDay,
-            'backgroundColor' => $color,
-            'borderColor' => $color,
-            'textColor' => '#ffffff',
+            'backgroundColor' => $a->category?->hex() ?? config('pta.colors.slate.hex'),
             'startEditable' => $canManage,
             'durationEditable' => $canManage && ! $a->isRecurring(),
             'classNames' => ['pta-'.$status],
-            'extendedProps' => [
+            'extendedProps' => array_filter([
                 'activityId' => $a->id,
                 'date' => $o['date']->toDateString(),
                 'status' => $status,
                 'savedStatus' => ($o['auto'] ?? false) ? 'planned' : $o['status'],
                 'auto' => $o['auto'] ?? false,
                 'note' => $o['note'],
-                'recurring' => $a->isRecurring(),
-                'recurrenceLabel' => $a->recurrenceLabel(),
                 'moved' => $o['moved'],
-                'category' => $a->category?->name,
-                'color' => $color,
-                'level' => $a->levelLabel(),
-                'location' => $a->location,
-                'responsible' => $a->responsible?->full_name,
-                'description' => $a->description,
-                'time' => $time,
                 'dateLabel' => $this->dateLabel($o['start'], $o['end']),
-                'canManage' => $canManage,
-                'form' => $canManage ? [
-                    'title' => $a->title, 'description' => $a->description, 'pta_category_id' => $a->pta_category_id,
-                    'level' => $a->level, 'site_id' => $a->site_id, 'department_id' => $a->department_id,
-                    'start_date' => $a->start_date->toDateString(), 'end_date' => $a->end_date->toDateString(),
-                    'all_day' => $allDay, 'start_time' => $a->start_time ? substr($a->start_time, 0, 5) : '',
-                    'end_time' => $a->end_time ? substr($a->end_time, 0, 5) : '', 'location' => $a->location,
-                    'responsible_id' => $a->responsible_id, 'status' => $a->status, 'status_note' => $a->status_note,
-                    'auto_validate' => $a->auto_validate,
-                    'recurrence' => $a->recurrence ?? '', 'recurrence_interval' => $a->recurrence_interval ?: 1,
-                    'recurrence_days' => $a->recurrence_days ?? [], 'recurrence_nth' => $a->recurrence_nth,
-                    'recurrence_until' => $a->recurrence_until?->toDateString() ?? '',
-                ] : null,
-            ],
+            ], fn ($v) => $v !== null && $v !== false),
+        ];
+    }
+
+    /** Informations communes à toutes les dates d'une activité. */
+    private function activityDetails(PtaActivity $a, bool $canManage): array
+    {
+        $allDay = $a->isAllDay();
+
+        return [
+            'canManage' => $canManage,
+            'recurring' => $a->isRecurring(),
+            'recurrenceLabel' => $a->recurrenceLabel(),
+            'category' => $a->category?->name,
+            'color' => $a->category?->hex() ?? config('pta.colors.slate.hex'),
+            'level' => $a->levelLabel(),
+            'location' => $a->location,
+            'responsible' => $a->responsible?->full_name,
+            'description' => $a->description,
+            'time' => $allDay ? null : substr($a->start_time, 0, 5).($a->end_time ? ' – '.substr($a->end_time, 0, 5) : ''),
+            'form' => $canManage ? [
+                'title' => $a->title, 'description' => $a->description, 'pta_category_id' => $a->pta_category_id,
+                'level' => $a->level, 'site_id' => $a->site_id, 'department_id' => $a->department_id,
+                'start_date' => $a->start_date->toDateString(), 'end_date' => $a->end_date->toDateString(),
+                'all_day' => $allDay, 'start_time' => $a->start_time ? substr($a->start_time, 0, 5) : '',
+                'end_time' => $a->end_time ? substr($a->end_time, 0, 5) : '', 'location' => $a->location,
+                'responsible_id' => $a->responsible_id, 'status' => $a->status, 'status_note' => $a->status_note,
+                'auto_validate' => $a->auto_validate,
+                'recurrence' => $a->recurrence ?? '', 'recurrence_interval' => $a->recurrence_interval ?: 1,
+                'recurrence_days' => $a->recurrence_days ?? [], 'recurrence_nth' => $a->recurrence_nth,
+                'recurrence_until' => $a->recurrence_until?->toDateString() ?? '',
+            ] : null,
         ];
     }
 
