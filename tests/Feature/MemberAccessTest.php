@@ -73,16 +73,22 @@ class MemberAccessTest extends TestCase
         $notMine = Department::factory()->create(['site_id' => $this->site->id]);
         $responsible = User::factory()->create(['site_id' => $this->site->id, 'role' => 'responsible']);
         $responsible->departments()->attach($mine);
-        $this->member->departments()->attach($notMine);
+        $this->member->departments()->attach([$mine->id, $notMine->id]);
 
+        // Il retire le membre de son département : l'autre département n'est pas touché.
         $this->actingAs($responsible)->put(route('members.update', $this->member), $this->payload($this->member, [
-            'role' => 'admin', 'departments' => [$mine->id],
+            'role' => 'admin', 'departments' => [],
         ]))->assertSessionHasNoErrors();
 
         $this->member->refresh();
         $this->assertSame('member', $this->member->role);
-        // Ajouté à son département, sans être retiré de l'autre.
-        $this->assertEqualsCanonicalizing([$mine->id, $notMine->id], $this->member->departments()->pluck('departments.id')->all());
+        $this->assertEqualsCanonicalizing([$notMine->id], $this->member->departments()->pluck('departments.id')->all());
+
+        // Un nouveau venu du site (sans département) peut être intégré à son département.
+        $newcomer = User::factory()->create(['site_id' => $this->site->id]);
+        $this->actingAs($responsible)->put(route('members.update', $newcomer), $this->payload($newcomer, ['departments' => [$mine->id, $notMine->id]]))
+            ->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([$mine->id], $newcomer->departments()->pluck('departments.id')->all());
     }
 
     public function test_only_admins_create_departments(): void

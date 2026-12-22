@@ -23,26 +23,32 @@
     <body class="font-sans">
         @php
             $authUser = Auth::user();
-            $canManage = in_array($authUser->role, ['super_admin', 'admin', 'responsible'], true);
+            $canSeeMembers = $authUser->hasPermission('members.view');
             $icons = [
                 'home' => 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
                 'users' => 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z',
                 'building' => 'M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21',
                 'qr' => 'M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z',
                 'mic' => 'M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z',
+                'shield' => 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
                 'sparkles' => 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z',
             ];
 
             $sections = [
                 'Général' => array_values(array_filter([
                     ['Tableau de bord', route('dashboard'), 'home', request()->routeIs('dashboard')],
-                    $canManage ? ['Membres', route('members.index'), 'users', request()->routeIs('members.*')] : null,
-                    $canManage ? ['Sites', route('sites.index'), 'building', request()->routeIs('sites.*')] : null,
+                    $canSeeMembers ? ['Membres', route('members.index'), 'users', request()->routeIs('members.*')] : null,
+                    $authUser->hasPermission('sites.view') ? ['Sites', route('sites.index'), 'building', request()->routeIs('sites.*')] : null,
                 ])),
                 'Modules' => [
                     ['Pointage', route(Gate::allows('attendance.team') ? 'attendance.team' : 'attendance.mine'), 'qr', request()->routeIs('attendance.*')],
                 ],
             ];
+            if (Gate::allows('roles.manage')) {
+                $sections['Administration'] = [
+                    ['Rôles et permissions', route('roles.index'), 'shield', request()->routeIs('roles.*')],
+                ];
+            }
             foreach ($testimonyDepartments ?? [] as $dept) {
                 $sections['Modules'][] = [
                     'Témoignages'.(count($testimonyDepartments) > 1 ? ' · '.$dept->name : ''),
@@ -122,7 +128,7 @@
                         <span class="text-sm font-semibold text-gray-900">Jésus Sauve</span>
                     </a>
 
-                    @if($canManage)
+                    @if($canSeeMembers)
                         <form action="{{ route('members.index') }}" method="GET" class="relative hidden w-full max-w-sm sm:block">
                             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
                             <input type="search" name="search" value="{{ request()->routeIs('members.index') ? request('search') : '' }}" placeholder="Rechercher un membre…"

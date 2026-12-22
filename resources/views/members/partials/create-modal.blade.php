@@ -21,7 +21,8 @@
                     <div><label class="label">Email</label><input type="email" name="email" required class="input"></div>
                     <div><label class="label">Téléphone</label><input type="text" name="phone" class="input"></div>
                     <div><label class="label">Genre</label><select name="gender" required class="input"><option value="M">Homme</option><option value="F">Femme</option></select></div>
-                    <div {{ Auth::user()->role !== 'super_admin' ? 'style=display:none' : '' }}>
+                    @if(Auth::user()->hasChurchScope())
+                    <div>
                         <label class="label">Site</label>
                         <select name="site_id" required class="input">
                             @foreach($sites as $site)
@@ -29,6 +30,7 @@
                             @endforeach
                         </select>
                     </div>
+                    @endif
                     <div>
                         <label class="label">Rôle</label>
                         @if(Auth::user()->assignableRoles())

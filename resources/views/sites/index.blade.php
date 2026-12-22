@@ -5,7 +5,7 @@
         editingSite: { id: '', name: '', country_id: '', address: '', is_headquarters: false }
     }">
         <x-page-header title="Sites" subtitle="Les lieux et campus de l'église.">
-            @if(auth()->user()->role === 'super_admin')
+            @if(auth()->user()->hasPermission('sites.manage') && auth()->user()->hasChurchScope())
                 <x-slot name="actions">
                     <button type="button" @click="showModal = true" class="btn-primary">
                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
@@ -36,7 +36,7 @@
                             @if($site->is_headquarters)
                                 <span class="badge-brand">Siège national</span>
                             @endif
-                            @if(auth()->user()->role === 'super_admin')
+                            @if(auth()->user()->hasPermission('sites.manage'))
                             <button type="button" title="Modifier le site" @click="
                                 editingSite = {
                                     id: '{{ $site->id }}',

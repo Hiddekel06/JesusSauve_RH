@@ -17,11 +17,12 @@ class DepartmentController extends Controller
             'department_type_id' => 'nullable|exists:department_types,id',
         ]);
 
-        // Vérification de permission : seul super_admin ou admin du site concerné
+        // Permission « departments.manage » (route) + site dans le périmètre (église ou son site).
         $user = auth()->user();
-        if ($user->role !== 'super_admin' && ($user->role !== 'admin' || $user->site_id != $validated['site_id'])) {
-            abort(403);
-        }
+        abort_unless(
+            in_array($user->accessScope(), ['church', 'site'], true) && $user->canReachSite(Site::findOrFail($validated['site_id'])),
+            403
+        );
 
         Department::create($validated);
 

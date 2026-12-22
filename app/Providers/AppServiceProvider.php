@@ -28,14 +28,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Gestion des membres : super admin, admin de site, responsable.
-        Gate::define('members.manage', fn (User $user) => $user->canManageMembers());
+        // Rôles et permissions : réservé au super admin.
+        Gate::define('roles.manage', fn (User $user) => $user->isSuperAdmin());
 
-        // Module Pointage
+        // Module Pointage (permission du rôle + périmètre)
         Gate::define('attendance.team', fn (User $user) => AttendanceScope::canViewTeam($user));
         Gate::define('attendance.worker', fn (User $user, User $worker) => AttendanceScope::canViewTeam($user)
             && AttendanceScope::canSeeWorker($user, $worker));
-        Gate::define('attendance.sites', fn (User $user) => in_array($user->role, ['super_admin', 'admin'], true));
+        Gate::define('attendance.correct', fn (User $user, User $worker) => $user->hasPermission('attendance.correct')
+            && AttendanceScope::canSeeWorker($user, $worker));
+        Gate::define('attendance.export', fn (User $user) => $user->hasPermission('attendance.export'));
+        Gate::define('attendance.sites', fn (User $user) => $user->hasPermission('attendance.configure'));
         Gate::define('attendance.site', fn (User $user, Site $site) => AttendanceScope::canManageSite($user, $site));
 
         $this->registerTestimonyGates();
@@ -49,8 +52,9 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Module Témoignages : accès réservé aux membres du département (et au super admin).
-     * Gestion (valider, archiver, paramétrer) : responsable ou admin membre du département, ou super admin.
+     * Module Témoignages : accès aux membres du département, ou aux rôles ayant
+     * « testimonies.view_all » pour les départements de leur périmètre.
+     * Gestion (valider, archiver, paramétrer) : permission « testimonies.manage » en plus de l'accès.
      */
     private function registerTestimonyGates(): void
     {
@@ -61,42 +65,45 @@ class AppServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return $user->role === 'super_admin'
-                || $user->departments()->whereKey($department->id)->exists();
+            return $user->departmentIds()->contains($department->id)
+                || ($user->hasPermission('testimonies.view_all') && $user->canReachDepartment($department));
         });
 
-        Gate::define('testimonies.manage', function (User $user, Department $department) {
-            if (! Gate::forUser($user)->allows('testimonies.access', $department)) {
-                return false;
+        Gate::define('testimonies.manage', fn (User $user, Department $department) => $user->hasPermission('testimonies.manage')
+            && Gate::forUser($user)->allows('testimonies.access', $department));
+    }
+
+    /** Départements accessibles d'un module : ceux dont on est membre, plus le périmètre si « view_all ». */
+    private static function moduleDepartments(User $user, $query, string $permission)
+    {
+        $query->where(function ($q) use ($user, $permission) {
+            $q->whereIn('departments.id', $user->departmentIds());
+            if ($user->hasPermission($permission)) {
+                $q->orWhereIn('departments.id', $user->limitDepartments(Department::query())->select('departments.id'));
             }
-
-            return in_array($user->role, ['super_admin', 'admin', 'responsible'], true);
         });
+
+        return $query->orderBy('name')->get();
+    }
+
+    public static function canAccessIntercession(User $user, Department $department): bool
+    {
+        return $user->departmentIds()->contains($department->id)
+            || ($user->hasPermission('intercession.view_all') && $user->canReachDepartment($department));
     }
 
     /** Départements d'intercession accessibles (lien dans la barre latérale). */
     public static function intercessionDepartmentsFor(User $user)
     {
-        $query = Department::with('site')->whereHas('type', fn ($q) => $q->where('slug', 'intercession'));
-
-        if ($user->role !== 'super_admin') {
-            $query->whereHas('users', fn ($q) => $q->whereKey($user->id));
-        }
-
-        return $query->orderBy('name')->get();
+        return self::moduleDepartments($user,
+            Department::with('site')->whereHas('type', fn ($q) => $q->where('slug', 'intercession')),
+            'intercession.view_all');
     }
 
     public static function testimonyDepartmentsFor(User $user)
     {
-        $feature = config('testimonies.feature');
-
-        $query = Department::with('type')
-            ->whereHas('type', fn ($q) => $q->whereJsonContains('features', $feature));
-
-        if ($user->role !== 'super_admin') {
-            $query->whereHas('users', fn ($q) => $q->whereKey($user->id));
-        }
-
-        return $query->orderBy('name')->get();
+        return self::moduleDepartments($user,
+            Department::with('type')->whereHas('type', fn ($q) => $q->whereJsonContains('features', config('testimonies.feature'))),
+            'testimonies.view_all');
     }
 }

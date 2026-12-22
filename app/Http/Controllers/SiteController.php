@@ -13,16 +13,10 @@ class SiteController extends Controller
     {
         $user = auth()->user();
         
-        $query = Site::with(['country'])->withCount(['users', 'departments']);
-
-        if ($user->role !== 'super_admin') {
-            // L'admin ne voit que son propre site
-            $query->where('id', $user->site_id);
-        } else {
-            // Le super admin voit tout, trié par siège
-            $query->orderBy('is_headquarters', 'desc')
-                  ->orderBy('created_at', 'desc');
-        }
+        // Sites du périmètre du rôle, le siège en premier.
+        $query = $user->limitSites(Site::query())->with(['country'])->withCount(['users', 'departments'])
+            ->orderBy('is_headquarters', 'desc')
+            ->orderBy('created_at', 'desc');
 
         $sites = $query->get();
         $countries = Country::orderBy('name')->get();
@@ -32,9 +26,8 @@ class SiteController extends Controller
 
     public function store(Request $request)
     {
-        if (auth()->user()->role !== 'super_admin') {
-            abort(403);
-        }
+        // Créer un site : permission « sites.manage » avec le périmètre « toute l'église ».
+        abort_unless(auth()->user()->hasChurchScope(), 403);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -50,9 +43,7 @@ class SiteController extends Controller
 
     public function update(Request $request, Site $site)
     {
-        if (auth()->user()->role !== 'super_admin') {
-            abort(403);
-        }
+        abort_unless(auth()->user()->canReachSite($site), 403);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -74,10 +65,7 @@ class SiteController extends Controller
 
     public function show(Site $site)
     {
-        // Un admin peut voir les détails de son propre site
-        if (auth()->user()->role !== 'super_admin' && auth()->user()->site_id !== $site->id) {
-            abort(403);
-        }
+        abort_unless(auth()->user()->canReachSite($site), 403);
 
         $site->load(['departments' => function($query) {
             $query->withCount('users')->with('type');

@@ -23,11 +23,17 @@ L'application est une solution de gestion RH multi-site et multi-département, p
 - **User (Membre) :** Rattaché à un site (obligatoire). L'assignation aux départements est facultative et se fait via sa fiche profil.
 - **PrayerWord :** Visions et Songes reçus par les membres du département Intercession.
 
-### Système de Permissions
-- **Super Admin :** Contrôle total global (tous les sites, tous les membres).
-- **Admin de Site :** Autonome sur son campus. Gère ses membres et ses départements uniquement.
-- **Responsable :** Accès restreint. Ne voit et ne gère que les membres de ses départements assignés.
-- **Fidèle (Membre) :** Rôle par défaut, accès à son profil personnel.
+### Système de Permissions (module « Rôles et permissions » — Décembre 2026)
+- Rôles **paramétrables** (table `roles`, page `/roles`, super admin uniquement). `users.role` contient le **slug** du rôle.
+- Chaque rôle = **permissions** (catalogue dans `config/permissions.php`) + **périmètre** : toute l'église, son site,
+  ses départements (+ nouveaux venus du site sans département), ou lui-même.
+- Contrôles : middleware `permission:xxx` sur les routes, `$user->hasPermission()`, périmètre via
+  `$user->limitUsers()/limitDepartments()/limitSites()` et `canReach*()`. Ne plus tester `role === '...'` dans le code.
+- Anti-escalade : on ne peut attribuer un rôle / modifier une fiche que si ce rôle a des droits ⊆ aux siens
+  (`Role::isWithin`, `User::canActOn`, `User::assignableRoles`).
+- **Super admin** : tous les droits, non modifiable. **Membre** : rôle par défaut, système (non supprimable).
+- Suppression d'un rôle utilisé : ses membres reçoivent un rôle de remplacement.
+- Témoignages / Intercession : accès aux membres du département, ou permission `*.view_all` dans le périmètre.
 
 ## ✅ Fonctionnalités Implémentées
 - [x] **Gestion des Sites & Pays :** Liste priorisée (Siège en premier), modification et upload de logos.

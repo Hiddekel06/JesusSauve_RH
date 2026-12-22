@@ -11,7 +11,7 @@
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                     <h1 class="page-title truncate">{{ $member->full_name }}</h1>
-                    <span class="{{ $member->role !== 'member' ? 'badge-brand' : 'badge-gray' }}">{{ $member->roleLabel() }}</span>
+                    <span class="{{ $member->roleModel?->grantedPermissions()->isNotEmpty() ? 'badge-brand' : 'badge-gray' }}">{{ $member->roleLabel() }}</span>
                 </div>
                 <p class="page-subtitle truncate">{{ $member->email }} · {{ $member->site->name ?? 'Sans site' }}</p>
             </div>
@@ -19,9 +19,14 @@
 
         <x-flash :messages="['member-updated' => 'Profil mis à jour avec succès.']" />
 
+        @unless($canEdit)
+            <div class="alert-info mb-6">Vous pouvez consulter cette fiche, mais pas la modifier.</div>
+        @endunless
+
         <form action="{{ route('members.update', $member) }}" method="POST" class="grid grid-cols-1 gap-6 pb-12 lg:grid-cols-3">
             @csrf
             @method('PUT')
+            <fieldset @disabled(! $canEdit) class="contents">
 
             <div class="space-y-6 lg:col-span-2">
                 {{-- Identité --}}
@@ -101,11 +106,11 @@
                                 </select>
                             @else
                                 <p class="input bg-gray-50 text-gray-600">{{ $member->roleLabel() }}</p>
-                                <p class="hint">Seul un administrateur peut changer le rôle.</p>
+                                <p class="hint">Votre rôle ne permet pas de changer celui-ci.</p>
                             @endif
                         </div>
 
-                        <div {{ Auth::user()->role !== 'super_admin' ? 'style=display:none' : '' }}>
+                        <div {{ ! Auth::user()->hasChurchScope() ? 'style=display:none' : '' }}>
                             <label class="label" for="m-site">Site de rattachement</label>
                             <select id="m-site" name="site_id" required class="input">
                                 @foreach($sites as $site)
@@ -114,7 +119,9 @@
                             </select>
                         </div>
 
-                        <button type="submit" class="btn-primary w-full">Enregistrer les modifications</button>
+                        @if($canEdit)
+                            <button type="submit" class="btn-primary w-full">Enregistrer les modifications</button>
+                        @endif
                     </div>
                 </div>
 
@@ -141,6 +148,7 @@
                     </dl>
                 </div>
             </div>
+            </fieldset>
         </form>
     </div>
 </x-app-layout>

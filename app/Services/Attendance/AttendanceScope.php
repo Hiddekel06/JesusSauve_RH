@@ -8,25 +8,26 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Qui voit qui dans le module Pointage :
- * - super admin : tous les ouvriers ;
- * - admin de site : les ouvriers des départements de son site ;
- * - responsable : les ouvriers de ses départements ;
- * - les autres : uniquement eux-mêmes (« Mon pointage »).
+ * Qui voit qui dans le module Pointage : il faut la permission « attendance.team »,
+ * puis le périmètre du rôle décide des ouvriers visibles :
+ * - toute l'église : tous les ouvriers ;
+ * - son site : les ouvriers des départements de son site ;
+ * - ses départements : les ouvriers de ses départements ;
+ * - lui-même : personne d'autre (« Mon pointage » reste accessible à tous).
  */
 class AttendanceScope
 {
-    public const TEAM_ROLES = ['super_admin', 'admin', 'responsible'];
-
     public static function canViewTeam(User $viewer): bool
     {
-        return in_array($viewer->role, self::TEAM_ROLES, true);
+        return $viewer->hasPermission('attendance.team');
     }
 
+    /** Configurer le pointage d'un site : permission + site dans le périmètre (église ou son site). */
     public static function canManageSite(User $viewer, Site $site): bool
     {
-        return $viewer->role === 'super_admin'
-            || ($viewer->role === 'admin' && (int) $viewer->site_id === (int) $site->id);
+        return $viewer->hasPermission('attendance.configure')
+            && in_array($viewer->accessScope(), ['church', 'site'], true)
+            && $viewer->canReachSite($site);
     }
 
     /** Ouvriers visibles (membres d'au moins un département), filtrables par site et département. */
@@ -35,10 +36,10 @@ class AttendanceScope
         $query = User::query();
 
         $query->whereHas('departments', function (Builder $q) use ($viewer) {
-            match ($viewer->role) {
-                'super_admin' => null,
-                'admin' => $q->where('departments.site_id', $viewer->site_id),
-                'responsible' => $q->whereIn('departments.id', $viewer->departments()->pluck('departments.id')),
+            match ($viewer->accessScope()) {
+                'church' => null,
+                'site' => $q->where('departments.site_id', $viewer->site_id),
+                'departments' => $q->whereIn('departments.id', $viewer->departmentIds()),
                 default => $q->whereRaw('1 = 0'),
             };
         });
@@ -60,27 +61,25 @@ class AttendanceScope
 
     public static function sites(User $viewer)
     {
-        return match ($viewer->role) {
-            'super_admin' => Site::orderByDesc('is_headquarters')->orderBy('name')->get(),
-            'admin' => Site::whereKey($viewer->site_id)->get(),
-            default => Site::whereIn('id', $viewer->departments()->pluck('departments.site_id'))->orderBy('name')->get(),
-        };
+        return $viewer->limitSites(Site::query())->orderByDesc('is_headquarters')->orderBy('name')->get();
     }
 
     public static function departments(User $viewer, ?int $siteId = null)
     {
-        $query = Department::query()->with('site')->orderBy('name');
-
-        match ($viewer->role) {
-            'super_admin' => null,
-            'admin' => $query->where('site_id', $viewer->site_id),
-            default => $query->whereIn('id', $viewer->departments()->pluck('departments.id')),
-        };
+        $query = $viewer->limitDepartments(Department::query())->with('site')->orderBy('name');
 
         if ($siteId) {
             $query->where('site_id', $siteId);
         }
 
         return $query->get();
+    }
+
+    /** Sites dont on voit aussi les refus de pointage d'inconnus (configurateurs du site). */
+    public static function attemptSites(User $viewer)
+    {
+        return self::canViewTeam($viewer) && in_array($viewer->accessScope(), ['church', 'site'], true)
+            ? self::sites($viewer)
+            : collect();
     }
 }

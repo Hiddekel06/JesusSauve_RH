@@ -7,7 +7,9 @@
     <x-attendance.nav :title="$worker->full_name" :subtitle="$worker->departments->map(fn ($d) => $d->name.' ('.$d->site->name.')')->join(' · ')" />
 
     @include('attendance.partials.period-filter', ['sites' => null, 'departments' => null])
-    @include('attendance.partials.timeline', ['canCorrect' => true])
+    @include('attendance.partials.timeline', ['canCorrect' => Gate::allows('attendance.correct', $worker)])
 
+    @can('attendance.correct', $worker)
     @include('attendance.team.partials.manual-form', ['defaultDate' => $to->min(now())->toDateString(), 'workers' => collect([$worker])])
+    @endcan
 </x-app-layout>

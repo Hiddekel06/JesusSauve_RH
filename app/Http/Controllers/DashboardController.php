@@ -28,7 +28,7 @@ class DashboardController extends Controller
             'summary' => $mine['summary'],
         ];
 
-        if (! AttendanceScope::canViewTeam($user)) {
+        if (! $user->hasPermission('dashboard.stats')) {
             return view('dashboard', ['user' => $user, 'personal' => $personal, 'manager' => false]);
         }
 
@@ -41,10 +41,9 @@ class DashboardController extends Controller
             ->get(['created_at'])
             ->groupBy(fn ($u) => $u->created_at->timezone($tz)->format('Y-m'));
 
-        $sites = match ($user->role) {
-            'super_admin' => Site::withCount('users')->orderByDesc('users_count')->get(),
-            default => Site::whereKey($user->site_id)->withCount('users')->get(),
-        };
+        $sites = $user->hasChurchScope()
+            ? Site::withCount('users')->orderByDesc('users_count')->get()
+            : $user->limitSites(Site::query())->withCount('users')->get();
 
         return view('dashboard', [
             'user' => $user,
@@ -57,7 +56,7 @@ class DashboardController extends Controller
                     ->whereIn('user_id', (clone $workers)->select('users.id'))
                     ->distinct('user_id')->count('user_id'),
                 'departments' => $this->departmentsQuery($user)->count(),
-                'sites' => $user->role === 'super_admin' ? Site::count() : 1,
+                'sites' => $user->limitSites(Site::query())->count(),
                 'men' => (clone $members)->where('gender', 'M')->count(),
                 'women' => (clone $members)->where('gender', 'F')->count(),
                 'new_this_month' => (clone $members)->where('created_at', '>=', $today->startOfMonth()->utc())->count(),
@@ -73,20 +72,11 @@ class DashboardController extends Controller
 
     private function membersQuery(User $user): Builder
     {
-        return match ($user->role) {
-            'super_admin' => User::query(),
-            'admin' => User::where('site_id', $user->site_id),
-            default => User::where('site_id', $user->site_id)
-                ->whereHas('departments', fn ($q) => $q->whereIn('departments.id', $user->departments->pluck('id'))),
-        };
+        return $user->limitUsers(User::query());
     }
 
     private function departmentsQuery(User $user): Builder
     {
-        return match ($user->role) {
-            'super_admin' => Department::query(),
-            'admin' => Department::where('site_id', $user->site_id),
-            default => Department::whereIn('id', $user->departments->pluck('id')),
-        };
+        return $user->limitDepartments(Department::query());
     }
 }

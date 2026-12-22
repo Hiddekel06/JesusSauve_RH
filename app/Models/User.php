@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,37 +38,119 @@ class User extends Authenticatable
         return $this->hasMany(Attendance::class);
     }
 
-    public const ROLE_LABELS = [
-        'super_admin' => 'Super admin',
-        'admin' => 'Admin de site',
-        'responsible' => 'Responsable',
-        'pastor' => 'Pasteur',
-        'deacon' => 'Diacre',
-        'member' => 'Membre',
-    ];
+    /** Rôle paramétrable (users.role contient son slug). */
+    public function roleModel(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role', 'slug');
+    }
 
     public function roleLabel(): string
     {
-        return self::ROLE_LABELS[$this->role] ?? ucfirst((string) $this->role);
+        return $this->roleModel?->name ?? ucfirst(str_replace('_', ' ', (string) $this->role));
     }
 
-    /** Peut accéder à la gestion des membres (liste, fiches, import/export). */
-    public function canManageMembers(): bool
+    public function hasPermission(string $permission): bool
     {
-        return in_array($this->role, ['super_admin', 'admin', 'responsible'], true);
+        return $this->isSuperAdmin() || (bool) $this->roleModel?->allows($permission);
+    }
+
+    /** Périmètre d'action : church, site, departments ou self. */
+    public function accessScope(): string
+    {
+        return $this->isSuperAdmin() ? 'church' : ($this->roleModel?->scope ?? 'self');
+    }
+
+    public function hasChurchScope(): bool
+    {
+        return $this->accessScope() === 'church';
+    }
+
+    /** Identifiants des départements de la personne. */
+    public function departmentIds(): \Illuminate\Support\Collection
+    {
+        return $this->departments()->pluck('departments.id');
+    }
+
+    /** Membres du périmètre. */
+    public function limitUsers(Builder $query): Builder
+    {
+        return match ($this->accessScope()) {
+            'church' => $query,
+            'site' => $query->where('users.site_id', $this->site_id),
+            // Membres de ses départements, et nouveaux venus de son site (sans département) pour pouvoir les intégrer.
+            'departments' => $query->where(fn (Builder $q) => $q
+                ->whereHas('departments', fn (Builder $d) => $d->whereIn('departments.id', $this->departmentIds()))
+                ->orWhere(fn (Builder $n) => $n->where('users.site_id', $this->site_id)->doesntHave('departments'))),
+            default => $query->whereKey($this->id),
+        };
+    }
+
+    /** Départements du périmètre. */
+    public function limitDepartments(Builder $query): Builder
+    {
+        return match ($this->accessScope()) {
+            'church' => $query,
+            'site' => $query->where('departments.site_id', $this->site_id),
+            default => $query->whereIn('departments.id', $this->departmentIds()),
+        };
+    }
+
+    /** Sites du périmètre. */
+    public function limitSites(Builder $query): Builder
+    {
+        return match ($this->accessScope()) {
+            'church' => $query,
+            'site' => $query->whereKey($this->site_id),
+            default => $query->whereIn('sites.id', Department::whereIn('id', $this->departmentIds())->select('site_id')),
+        };
+    }
+
+    public function canReachUser(User $other): bool
+    {
+        return $this->limitUsers(User::query())->whereKey($other->id)->exists();
+    }
+
+    public function canReachDepartment(Department $department): bool
+    {
+        return $this->limitDepartments(Department::query())->whereKey($department->id)->exists();
+    }
+
+    public function canReachSite(Site $site): bool
+    {
+        return $this->limitSites(Site::query())->whereKey($site->id)->exists();
     }
 
     /**
-     * Rôles que cet utilisateur peut attribuer : le super admin tous, l'admin de site tous
-     * sauf super admin, le responsable aucun (ses nouveaux membres sont « Membre »).
+     * Peut agir sur la fiche de $other : dans le périmètre, et rôle de $other pas « au-dessus »
+     * du sien (mêmes droits ou moins, périmètre égal ou plus petit). Le super admin peut tout.
+     */
+    public function canActOn(User $other): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+        if ($other->isSuperAdmin() || ! $this->canReachUser($other)) {
+            return false;
+        }
+
+        return ! $other->roleModel || ! $this->roleModel || $other->roleModel->isWithin($this->roleModel);
+    }
+
+    /**
+     * Rôles que cette personne peut attribuer ['slug' => 'Nom'] : aucun sans la permission,
+     * sinon ceux qui ne dépassent pas ses propres droits (jamais super admin, sauf pour le super admin).
      */
     public function assignableRoles(): array
     {
-        return match ($this->role) {
-            'super_admin' => self::ROLE_LABELS,
-            'admin' => array_diff_key(self::ROLE_LABELS, ['super_admin' => true]),
-            default => [],
-        };
+        if (! $this->hasPermission('members.assign_role')) {
+            return [];
+        }
+
+        return Role::orderBy('name')->get()
+            ->filter(fn (Role $role) => $this->isSuperAdmin() || ($this->roleModel && $role->isWithin($this->roleModel)))
+            ->sortBy(fn (Role $role) => $role->slug === Role::DEFAULT ? 0 : 1)
+            ->pluck('name', 'slug')
+            ->all();
     }
 
     public function initials(): string
@@ -77,7 +160,7 @@ class User extends Authenticatable
 
     public function isSuperAdmin(): bool
     {
-        return $this->role === 'super_admin';
+        return $this->role === Role::SUPER_ADMIN;
     }
 
     /** Un ouvrier est un membre rattaché à au moins un département. */

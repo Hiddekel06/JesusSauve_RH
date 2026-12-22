@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Models\Site;
 use App\Models\Department;
@@ -18,21 +19,8 @@ class MemberController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $query = User::query()->with('site', 'departments');
-
-        if ($user->role === 'super_admin') {
-            // Voit tout
-        } elseif ($user->role === 'admin') {
-            // Voit tout son site
-            $query->where('site_id', $user->site_id);
-        } elseif ($user->role === 'responsible') {
-            // Ne voit que les membres qui partagent au moins un de SES départements
-            $myDeptIds = $user->departments->pluck('id');
-            $query->where('site_id', $user->site_id)
-                  ->whereHas('departments', function($q) use ($myDeptIds) {
-                      $q->whereIn('departments.id', $myDeptIds);
-                  });
-        }
+        // Périmètre du rôle : toute l'église, son site, ses départements ou lui-même.
+        $query = $user->limitUsers(User::query())->with('site', 'departments', 'roleModel');
 
         // Filtre de recherche
         if ($request->filled('search')) {
@@ -44,8 +32,8 @@ class MemberController extends Controller
             });
         }
 
-        // Filtre par site (uniquement pour super_admin)
-        if ($user->role === 'super_admin' && $request->filled('site_id')) {
+        // Filtre par site (périmètre « toute l'église » uniquement)
+        if ($user->hasChurchScope() && $request->filled('site_id')) {
             $query->where('site_id', $request->site_id);
         }
 
@@ -56,20 +44,11 @@ class MemberController extends Controller
 
         $members = $query->latest()->paginate(10)->withQueryString();
 
-        if ($user->role === 'super_admin') {
-            $sites = Site::all();
-            $departments = Department::all();
-        } else {
-            $sites = Site::where('id', $user->site_id)->get();
-            // Si responsable, il ne peut assigner que ses propres départements
-            if ($user->role === 'responsible') {
-                $departments = $user->departments;
-            } else {
-                $departments = Department::where('site_id', $user->site_id)->get();
-            }
-        }
+        $sites = $user->hasChurchScope() ? Site::all() : Site::whereKey($user->site_id)->get();
+        $departments = $user->limitDepartments(Department::query())->get();
+        $roles = Role::orderBy('name')->get();
 
-        return view('members.index', compact('members', 'sites', 'departments'));
+        return view('members.index', compact('members', 'sites', 'departments', 'roles'));
     }
 
     public function store(Request $request)
@@ -91,72 +70,54 @@ class MemberController extends Controller
             $rules['role'] = ['required', Rule::in(array_keys($assignable))];
         }
 
-        // Seul le super_admin peut choisir le site, l'admin est forcé sur le sien
-        if ($user->role === 'super_admin') {
+        // Périmètre « toute l'église » : choix du site ; sinon le membre rejoint le site de l'auteur.
+        if ($user->hasChurchScope()) {
             $rules['site_id'] = ['required', 'exists:sites,id'];
         }
 
         $validated = $request->validate($rules);
 
-        $userData = [
+        User::create([
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
             'gender' => $validated['gender'],
-            'role' => $validated['role'] ?? 'member',
+            'role' => $validated['role'] ?? Role::DEFAULT,
             'password' => Hash::make($validated['password']),
-            'site_id' => ($user->role === 'super_admin') ? $request->site_id : $user->site_id,
-        ];
-
-        User::create($userData);
+            'site_id' => $user->hasChurchScope() ? $validated['site_id'] : $user->site_id,
+        ]);
 
         return redirect()->route('members.index')->with('status', 'member-created');
     }
 
-    /**
-     * Un admin de site et un responsable ne gèrent que les membres de leur site ;
-     * seul un super admin peut modifier un super admin.
-     */
-    private function authorizeMember(User $user, User $member): void
-    {
-        if ($user->role !== 'super_admin' && (int) $member->site_id !== (int) $user->site_id) {
-            abort(403);
-        }
-        if ($member->role === 'super_admin' && $user->role !== 'super_admin') {
-            abort(403);
-        }
-    }
-
     /** Départements dont l'utilisateur peut cocher/décocher l'appartenance pour ce membre. */
-    private function manageableDepartmentIds(User $user, int $siteId)
+    private function manageableDepartmentIds(User $user, User $member)
     {
-        $query = Department::where('site_id', $siteId);
-        if ($user->role === 'responsible') {
-            $query->whereIn('id', $user->departments()->pluck('departments.id'));
-        }
-
-        return $query->pluck('id');
+        return $user->limitDepartments(Department::where('site_id', $member->site_id))->pluck('id');
     }
 
     public function show(User $member)
     {
         $user = auth()->user();
-        $this->authorizeMember($user, $member);
+        // Fiche visible dans le périmètre ; un super admin n'est visible que par un super admin.
+        abort_unless($user->isSuperAdmin() || ($user->canReachUser($member) && ! $member->isSuperAdmin()), 403);
 
+        $canEdit = $user->hasPermission('members.edit') && $user->canActOn($member);
         $sites = Site::all();
         // Charger les départements du site du membre
         $departments = Department::where('site_id', $member->site_id)->get();
-        $editableDepartmentIds = $this->manageableDepartmentIds($user, (int) $member->site_id);
-        $assignableRoles = $user->assignableRoles();
+        $editableDepartmentIds = $canEdit ? $this->manageableDepartmentIds($user, $member) : collect();
+        $assignableRoles = $canEdit ? $user->assignableRoles() : [];
 
-        return view('members.show', compact('member', 'sites', 'departments', 'editableDepartmentIds', 'assignableRoles'));
+        return view('members.show', compact('member', 'sites', 'departments', 'editableDepartmentIds', 'assignableRoles', 'canEdit'));
     }
 
     public function update(Request $request, User $member)
     {
         $user = auth()->user();
-        $this->authorizeMember($user, $member);
+        // Dans le périmètre, et jamais sur un rôle « au-dessus » du sien.
+        abort_unless($user->canActOn($member), 403);
         $assignable = $user->assignableRoles();
 
         $rules = [
@@ -167,12 +128,12 @@ class MemberController extends Controller
             'gender' => ['required', 'in:M,F'],
         ];
 
-        // Le responsable ne change pas les rôles ; les autres seulement parmi les rôles autorisés.
+        // Sans « changer le rôle », le rôle ne bouge pas ; sinon seulement parmi les rôles autorisés.
         if ($assignable) {
             $rules['role'] = ['required', Rule::in(array_keys($assignable))];
         }
 
-        if ($user->role === 'super_admin') {
+        if ($user->hasChurchScope()) {
             $rules['site_id'] = ['required', 'exists:sites,id'];
         }
 
@@ -181,21 +142,19 @@ class MemberController extends Controller
         $member->update($validated);
 
         // Départements : seuls ceux que l'utilisateur gère changent, les autres sont conservés.
-        $editable = $this->manageableDepartmentIds($user, (int) $member->site_id);
+        $editable = $this->manageableDepartmentIds($user, $member);
         $requested = collect($request->input('departments', []))->map(fn ($id) => (int) $id)->intersect($editable);
-        // (Pour un admin, tous les départements du site sont modifiables : rien d'autre n'est conservé.)
-        $kept = $user->role === 'responsible'
-            ? $member->departments()->pluck('departments.id')->diff($editable)
-            : collect();
+        $kept = $member->departments()->pluck('departments.id')->diff($editable);
         $member->departments()->sync($kept->merge($requested)->unique()->values()->all());
 
         return redirect()->route('members.show', $member)->with('status', 'member-updated');
     }
+
     public function export(Request $request)
     {
         $filters = $request->only(['search', 'site_id', 'role']);
         $user = auth()->user();
-        
+
         return Excel::download(new MembersExport($filters, $user), 'membres_jesus_sauve.xlsx');
     }
 
@@ -231,9 +190,9 @@ class MemberController extends Controller
                     'email' => $row['email'],
                     'phone' => $row['phone'],
                     'gender' => $row['gender'] ?? 'M',
-                    // Hors super admin, les membres importés restent sur le site de l'importateur.
-                    'site_id' => auth()->user()->role === 'super_admin' ? $row['site_id'] : auth()->user()->site_id,
-                    'role' => 'member',
+                    // Hors périmètre « toute l'église », les membres importés restent sur le site de l'importateur.
+                    'site_id' => auth()->user()->hasChurchScope() ? $row['site_id'] : auth()->user()->site_id,
+                    'role' => Role::DEFAULT,
                     'password' => Hash::make('password'),
                 ]);
             }

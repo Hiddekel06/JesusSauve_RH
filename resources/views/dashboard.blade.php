@@ -26,7 +26,7 @@
                 <h1 class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{{ $greeting }}, {{ $user->first_name }} 👋</h1>
                 <p class="mt-2 max-w-xl text-sm text-white/70">
                     @if($manager)
-                        {{ $user->role === 'super_admin' ? 'Vue d\'ensemble de l\'église' : ($user->site->name ?? 'Votre site') }} :
+                        {{ $user->hasChurchScope() ? 'Vue d\'ensemble de l\'église' : ($user->site->name ?? 'Votre site') }} :
                         <strong class="font-semibold text-white">{{ $stats['present'] }}</strong> ouvrier(s) présent(s) aujourd'hui sur {{ $stats['workers'] }}.
                     @elseif($personal['open'])
                         Vous êtes présent à {{ $personal['open']->site->name }} depuis {{ $personal['open']->localTime($personal['open']->check_in_at) }}. Bon service !
@@ -37,11 +37,13 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 @if($manager)
+                    @can('attendance.team')
                     <a href="{{ route('attendance.team') }}" class="btn-on-dark">
                         <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ico['clock'] }}"/></svg>
                         Présences du jour
                     </a>
-                    @if(in_array($user->role, ['super_admin', 'admin'], true))
+                    @endcan
+                    @if($user->hasPermission('members.create'))
                         <a href="{{ route('members.index') }}" class="btn-light">
                             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                             Nouveau membre
@@ -113,11 +115,11 @@
             {{-- Répartition --}}
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">{{ $user->role === 'super_admin' ? 'Répartition par site' : 'Composition' }}</h2>
+                    <h2 class="card-title">{{ $user->hasChurchScope() ? 'Répartition par site' : 'Composition' }}</h2>
                 </div>
                 <div class="card-body space-y-5">
                     @php $total = max(1, $stats['members']); @endphp
-                    @if($user->role === 'super_admin')
+                    @if($user->hasChurchScope())
                         @foreach($sites->take(6) as $site)
                             <div>
                                 <div class="mb-1.5 flex items-center justify-between text-sm">
@@ -130,7 +132,7 @@
                             </div>
                         @endforeach
                     @endif
-                    <div class="{{ $user->role === 'super_admin' ? 'border-t border-gray-100 pt-5' : '' }}">
+                    <div class="{{ $user->hasChurchScope() ? 'border-t border-gray-100 pt-5' : '' }}">
                         <p class="mb-3 text-sm text-gray-500">Hommes / femmes</p>
                         <div class="flex h-2 overflow-hidden rounded-full bg-gray-100">
                             <div class="h-full bg-gray-800" style="width: {{ round($stats['men'] / $total * 100) }}%"></div>

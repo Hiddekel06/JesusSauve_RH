@@ -1,10 +1,12 @@
 <x-app-layout title="Présences">
     <x-attendance.nav title="Présences" :subtitle="ucfirst($date->locale('fr')->isoFormat('dddd D MMMM YYYY'))">
         <x-slot name="actions">
+            @can('attendance.export')
             <a href="{{ route('attendance.export', ['from' => $date->toDateString(), 'to' => $date->toDateString(), 'site_id' => $siteId, 'department_id' => $departmentId]) }}" class="btn-secondary">
                 <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
                 Exporter (Excel)
             </a>
+            @endcan
         </x-slot>
     </x-attendance.nav>
 
@@ -121,6 +123,8 @@
     </div>
 
     @if($rows->isNotEmpty())
+        @if(auth()->user()->hasPermission('attendance.correct'))
         @include('attendance.team.partials.manual-form', ['defaultDate' => $date->toDateString(), 'workers' => $rows->pluck('worker')])
+        @endif
     @endif
 </x-app-layout>

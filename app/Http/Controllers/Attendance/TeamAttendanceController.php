@@ -111,9 +111,7 @@ class TeamAttendanceController extends Controller
         $attempts = AttendanceAttempt::with(['user', 'site'])
             ->where(function ($q) use ($viewer, $filters) {
                 $q->whereIn('user_id', $filters['workersQuery']->select('users.id'));
-                if (in_array($viewer->role, ['super_admin', 'admin'], true)) {
-                    $q->orWhereIn('site_id', $filters['sites']->pluck('id'));
-                }
+                $q->orWhereIn('site_id', AttendanceScope::attemptSites($viewer)->pluck('id'));
             })
             ->when($filters['siteId'], fn ($q, $siteId) => $q->where('site_id', $siteId))
             ->when($request->filled('reason'),fn ($q) => $q->where('reason', $request->input('reason')))
@@ -127,6 +125,7 @@ class TeamAttendanceController extends Controller
     public function export(Request $request)
     {
         Gate::authorize('attendance.team');
+        Gate::authorize('attendance.export');
         $this->service->closeForgotten();
         [$from, $to] = $this->period($request);
         $filters = $this->filters($request);
@@ -140,7 +139,7 @@ class TeamAttendanceController extends Controller
     /** Correction d'un pointage (heure d'entrée ou de sortie) par un responsable. */
     public function update(Request $request, Attendance $attendance)
     {
-        Gate::authorize('attendance.worker', $attendance->user);
+        Gate::authorize('attendance.correct', $attendance->user);
 
         $data = $request->validate([
             'check_in' => ['required', 'date_format:H:i'],
@@ -189,7 +188,7 @@ class TeamAttendanceController extends Controller
         ]);
 
         $worker = User::findOrFail($data['user_id']);
-        Gate::authorize('attendance.worker', $worker);
+        Gate::authorize('attendance.correct', $worker);
 
         $site = Site::findOrFail($data['site_id']);
         if (! $this->workerSites($worker)->contains('id', $site->id)) {

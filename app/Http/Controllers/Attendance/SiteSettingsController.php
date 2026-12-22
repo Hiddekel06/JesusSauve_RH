@@ -10,6 +10,7 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\Request;
+use App\Services\Attendance\AttendanceScope;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,7 @@ class SiteSettingsController extends Controller
         $user = $request->user();
 
         $sites = Site::withCount('attendanceSchedules')
-            ->when($user->role !== 'super_admin', fn ($q) => $q->whereKey($user->site_id))
+            ->whereIn('id', AttendanceScope::sites($user)->filter(fn ($site) => AttendanceScope::canManageSite($user, $site))->pluck('id'))
             ->orderByDesc('is_headquarters')->orderBy('name')
             ->get();
 

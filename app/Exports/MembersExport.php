@@ -24,11 +24,11 @@ class MembersExport implements FromQuery, WithHeadings, WithMapping
 
     public function query(): Builder
     {
-        $query = User::query()->with('site', 'departments');
+        $query = User::query()->with('site', 'departments', 'roleModel');
 
-        // Isolation par site si pas super_admin
-        if ($this->user && $this->user->role !== 'super_admin') {
-            $query->where('site_id', $this->user->site_id);
+        // Limité au périmètre du rôle de la personne qui exporte.
+        if ($this->user) {
+            $query = $this->user->limitUsers($query);
         }
 
         // Filtre de recherche
@@ -42,7 +42,7 @@ class MembersExport implements FromQuery, WithHeadings, WithMapping
         }
 
         // Filtre par site (uniquement pour super_admin)
-        if ($this->user && $this->user->role === 'super_admin' && !empty($this->filters['site_id'])) {
+        if ($this->user && $this->user->hasChurchScope() && !empty($this->filters['site_id'])) {
             $query->where('site_id', $this->filters['site_id']);
         }
 
@@ -80,7 +80,7 @@ class MembersExport implements FromQuery, WithHeadings, WithMapping
             $member->phone,
             $member->gender === 'M' ? 'Homme' : 'Femme',
             $member->site->name ?? 'N/A',
-            $member->role,
+            $member->roleLabel(),
             $member->departments->pluck('name')->implode(', '),
             $member->created_at->format('d/m/Y'),
         ];

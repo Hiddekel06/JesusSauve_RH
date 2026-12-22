@@ -4,10 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\PrayerWord;
 use App\Models\Department;
+use App\Providers\AppServiceProvider;
 use Illuminate\Http\Request;
 
 class IntercessionController extends Controller
 {
+    /** Membres du groupe, ou rôles ayant « intercession.view_all » sur ce département. */
+    private function authorizeGroup(Department $department): void
+    {
+        abort_unless(
+            AppServiceProvider::canAccessIntercession(auth()->user(), $department),
+            403,
+            'Vous ne faites pas partie de ce groupe d\'intercession.'
+        );
+    }
+
     public function index(Department $department)
     {
         // Vérifier que le département est bien de type Intercession (via son slug)
@@ -16,11 +27,7 @@ class IntercessionController extends Controller
             abort(404, 'Ce département n\'est pas un groupe d\'intercession.');
         }
 
-        // Vérifier que l'utilisateur appartient à ce département (ou est admin)
-        $user = auth()->user();
-        if ($user->role !== 'super_admin' && !$user->departments->contains($department->id)) {
-            abort(403, 'Vous ne faites pas partie de ce groupe d\'intercession.');
-        }
+        $this->authorizeGroup($department);
 
         $words = PrayerWord::where('department_id', $department->id)
             ->with('user')
@@ -32,6 +39,10 @@ class IntercessionController extends Controller
 
     public function store(Request $request, Department $department)
     {
+        $department->load('type');
+        abort_unless($department->type?->slug === 'intercession', 404);
+        $this->authorizeGroup($department);
+
         $request->validate([
             'type' => 'required|in:vision,songe',
             'content' => 'required|string',
