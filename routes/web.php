@@ -25,6 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/members', [MemberController::class, 'index'])->middleware('permission:members.view')->name('members.index');
     Route::post('/members', [MemberController::class, 'store'])->middleware('permission:members.create')->name('members.store');
     Route::get('/members/export', [MemberController::class, 'export'])->middleware('permission:members.export')->name('members.export');
+    Route::get('/members/import-template', [MemberController::class, 'importTemplate'])->middleware('permission:members.import')->name('members.import-template');
     Route::post('/members/import-preview', [MemberController::class, 'importPreview'])->middleware('permission:members.import')->name('members.import-preview');
     Route::post('/members/import-store', [MemberController::class, 'importStore'])->middleware('permission:members.import')->name('members.import-store');
     Route::get('/members/{member}', [MemberController::class, 'show'])->middleware('permission:members.view')->name('members.show');

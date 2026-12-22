@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Site;
 use App\Models\Department;
 use App\Exports\MembersExport;
+use App\Exports\MembersImportTemplate;
 use App\Imports\MembersImport;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
@@ -156,6 +157,18 @@ class MemberController extends Controller
         $user = auth()->user();
 
         return Excel::download(new MembersExport($filters, $user), 'membres_jesus_sauve.xlsx');
+    }
+
+    /** Modèle Excel prêt à remplir pour l'import des membres. */
+    public function importTemplate()
+    {
+        $book = (new MembersImportTemplate(auth()->user()))->build();
+
+        return response()->streamDownload(function () use ($book) {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output');
+        }, 'modele_import_membres.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     public function importPreview(Request $request)

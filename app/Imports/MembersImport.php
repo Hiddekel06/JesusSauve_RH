@@ -4,13 +4,20 @@ namespace App\Imports;
 
 use Maatwebsite\Excel\Concerns\ToArray;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use Illuminate\Support\Str;
 use App\Models\Site;
 
-class MembersImport implements ToArray, WithHeadingRow
+class MembersImport implements ToArray, WithHeadingRow, WithMultipleSheets
 {
     /** Lignes normalisées, disponibles après Excel::import(). */
     public array $rows = [];
+
+    /** Seul le premier onglet est lu (le modèle contient aussi un mode d'emploi). */
+    public function sheets(): array
+    {
+        return [0 => $this];
+    }
 
     public function array(array $rows): void
     {
@@ -18,6 +25,11 @@ class MembersImport implements ToArray, WithHeadingRow
         $sites = Site::all();
 
         foreach ($rows as $row) {
+            // Lignes vides (ex. lignes mises en forme du modèle) : ignorées.
+            if (collect($row)->filter(fn ($value) => trim((string) $value) !== '')->isEmpty()) {
+                continue;
+            }
+
             // Normalisation du site
             $siteName = $row['site'] ?? $row['eglise'] ?? null;
             $matchedSite = null;
