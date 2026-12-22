@@ -73,6 +73,13 @@ return [
                 'testimonies.manage' => 'Valider, archiver et paramétrer les témoignages',
             ],
         ],
+        'pta' => [
+            'label' => 'Calendrier (PTA)',
+            'permissions' => [
+                'pta.manage' => 'Créer, modifier et suivre les activités du calendrier',
+                'pta.categories' => 'Gérer les catégories du calendrier',
+            ],
+        ],
         'intercession' => [
             'label' => 'Intercession',
             'permissions' => [

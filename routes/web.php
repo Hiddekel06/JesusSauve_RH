@@ -11,6 +11,7 @@ use App\Http\Controllers\Attendance\MyAttendanceController;
 use App\Http\Controllers\Attendance\ScanController;
 use App\Http\Controllers\Attendance\SiteSettingsController;
 use App\Http\Controllers\Attendance\TeamAttendanceController;
+use App\Http\Controllers\Pta;
 use App\Http\Controllers\Testimonies;
 use Illuminate\Support\Facades\Route;
 
@@ -75,6 +76,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/horaires/{schedule}', [SiteSettingsController::class, 'updateSchedule'])->name('schedules.update');
         Route::delete('/horaires/{schedule}', [SiteSettingsController::class, 'destroySchedule'])->name('schedules.destroy');
     });
+    // Module PTA (Plan de Travail Annuel) : calendrier visible par tous, modifications selon les permissions.
+    Route::prefix('pta')->name('pta.')->group(function () {
+        Route::get('/', [Pta\CalendarController::class, 'index'])->name('calendar');
+        Route::get('/evenements', [Pta\CalendarController::class, 'events'])->name('events');
+        Route::get('/suivi', Pta\TrackingController::class)->name('tracking');
+        Route::post('/activites', [Pta\CalendarController::class, 'store'])->middleware('permission:pta.manage')->name('store');
+        Route::put('/activites/{activity}', [Pta\CalendarController::class, 'update'])->name('update');
+        Route::delete('/activites/{activity}', [Pta\CalendarController::class, 'destroy'])->name('destroy');
+        Route::patch('/activites/{activity}/deplacer', [Pta\CalendarController::class, 'move'])->name('move');
+        Route::patch('/activites/{activity}/statut', [Pta\CalendarController::class, 'status'])->name('status');
+
+        Route::middleware('permission:pta.categories')->group(function () {
+            Route::get('/categories', [Pta\CategoryController::class, 'index'])->name('categories.index');
+            Route::post('/categories', [Pta\CategoryController::class, 'store'])->name('categories.store');
+            Route::put('/categories/{category}', [Pta\CategoryController::class, 'update'])->name('categories.update');
+            Route::delete('/categories/{category}', [Pta\CategoryController::class, 'destroy'])->name('categories.destroy');
+        });
+    });
+
     // Module Témoignages (département Médias) : réservé aux membres du département.
     Route::prefix('temoignages/{department}')
         ->name('testimonies.')

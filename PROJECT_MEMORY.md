@@ -61,6 +61,15 @@ Activé par la fonctionnalité `testimonies` du type « Technique & Média ». U
 - **Confidentialité :** fichiers sur le disque privé (`storage/app/private/testimonies`), servis uniquement via des routes authentifiées.
 - **Code :** `app/Services/Testimonies/`, `app/Http/Controllers/Testimonies/`, `resources/views/testimonies/`, `config/testimonies.php`.
 
+## 📅 Module PTA / Calendrier du ministère — Décembre 2026
+- Menu « Calendrier » visible par **tout le monde** (`/pta`). FullCalendar 6 (CDN) : vues Année, Mois, Semaine, Liste (liste par défaut sur mobile).
+- Activités à 3 niveaux : église, site, département (`pta_activities.level`). Visibilité/gestion : `App\Services\Pta\PtaAccess` (permission `pta.manage` + portée du rôle).
+- Récurrences : hebdo (jours + intervalle), mensuel même jour, mensuel « n-ième jour » (ou dernier), annuel. Dépliées à la volée par `PtaCalendar` ; une date précise d'une série = ligne `pta_occurrences` (statut, note, nouvelle date).
+- Glisser-déposer : activité simple = dates modifiées ; série = seule la date déplacée (override).
+- Statuts : prévue / réalisée / reportée / annulée ; « en retard » = prévue et date passée (calculé, pas stocké).
+- Suivi prévu / réalisé (`/pta/suivi`) : taux, mois par mois, par catégorie, liste « À mettre à jour ».
+- Catégories modifiables (`pta.categories`), couleurs sobres dans `config/pta.php`.
+
 ## 🎨 Identité Visuelle
 - **Style :** "Clean Enterprise". Mélange de sérieux (KPI carrés) et de modernité (Cartes très arrondies `rounded-3xl`).
 - **Sidebar :** Fermée par défaut, état mémorisé localement (`localStorage`).
