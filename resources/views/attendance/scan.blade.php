@@ -43,7 +43,7 @@
             <div class="flex items-center justify-center gap-2 rounded-lg bg-gray-50 px-4 py-3 text-sm">
                 <template x-if="action === 'out'">
                     <p class="flex items-center gap-2 text-gray-700">
-                        <span class="dot bg-brand-500"></span>
+                        <span class="dot bg-brand-700"></span>
                         Vous êtes présent
                         @if($open && $open->site_id === $site->id)
                             depuis <strong class="font-medium text-gray-900">{{ $open->localTime($open->check_in_at) }}</strong>

@@ -17,7 +17,6 @@
         <div class="flex min-h-screen">
             {{-- Panneau de présentation (écran large) --}}
             <aside class="sidebar-bg relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden p-10 text-white lg:flex">
-                <div class="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-brand-400/10 blur-3xl"></div>
                 <img src="{{ asset('images/LogoJS.png') }}" alt="" aria-hidden="true"
                      class="pointer-events-none absolute -right-16 top-1/3 h-80 w-80 rotate-12 object-contain opacity-[0.05] brightness-0 invert">
 
@@ -37,7 +36,7 @@
                     <ul class="mt-8 space-y-4 text-sm text-white/75">
                         @foreach(['Suivi des membres et des sites', 'Pointage des ouvriers par QR code', 'Modules propres à chaque département'] as $point)
                             <li class="flex items-center gap-3">
-                                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-400/15 text-brand-300 ring-1 ring-inset ring-brand-300/30">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white/80">
                                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                                 </span>
                                 {{ $point }}

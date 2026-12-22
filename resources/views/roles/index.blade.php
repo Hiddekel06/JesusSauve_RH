@@ -52,7 +52,7 @@
                                 @else
                                     <div class="flex items-center gap-3">
                                         <div class="h-1.5 w-20 overflow-hidden rounded-full bg-gray-100">
-                                            <div class="h-full rounded-full bg-brand-500" style="width: {{ $catalogCount ? round($granted / $catalogCount * 100) : 0 }}%"></div>
+                                            <div class="h-full rounded-full bg-brand-700" style="width: {{ $catalogCount ? round($granted / $catalogCount * 100) : 0 }}%"></div>
                                         </div>
                                         <span class="text-xs text-gray-500">{{ $granted }} / {{ $catalogCount }}</span>
                                     </div>

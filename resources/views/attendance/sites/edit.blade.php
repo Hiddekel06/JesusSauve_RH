@@ -32,7 +32,7 @@
                         if (!this.marker) {
                             this.marker = L.marker([this.lat, this.lng], { draggable: true }).addTo(this.map);
                             this.marker.on('dragend', (e) => { const p = e.target.getLatLng(); this.place(p.lat, p.lng, false); });
-                            this.circle = L.circle([this.lat, this.lng], { radius: Number(this.radius), color: '#059669' }).addTo(this.map);
+                            this.circle = L.circle([this.lat, this.lng], { radius: Number(this.radius), color: '#214d3a' }).addTo(this.map);
                         }
                         this.marker.setLatLng([this.lat, this.lng]);
                         this.circle.setLatLng([this.lat, this.lng]);

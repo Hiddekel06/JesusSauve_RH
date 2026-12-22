@@ -7,19 +7,19 @@
         @page { margin: 2cm 1.8cm; }
         body { font-family: DejaVu Sans, sans-serif; font-size: 10.5pt; color: #1f2937; line-height: 1.5; }
         .cover { text-align: center; padding-top: 6cm; }
-        .cover h1 { font-size: 26pt; color: #065f46; margin: 0; }
+        .cover h1 { font-size: 26pt; color: #1a3d2e; margin: 0; }
         .cover .month { font-size: 16pt; color: #374151; margin-top: 8px; }
         .cover .meta { margin-top: 30px; color: #6b7280; font-size: 10pt; }
         .page-break { page-break-after: always; }
         .summary td { padding: 4px 6px; border-bottom: 1px solid #e5e7eb; font-size: 9.5pt; }
-        .testimony { page-break-inside: avoid; border-left: 3px solid #10b981; padding: 4px 0 4px 14px; margin-bottom: 22px; }
+        .testimony { page-break-inside: avoid; border-left: 3px solid #214d3a; padding: 4px 0 4px 14px; margin-bottom: 22px; }
         .ref { font-size: 8.5pt; color: #6b7280; letter-spacing: .5px; text-transform: uppercase; }
         .witness { font-size: 13pt; font-weight: bold; color: #111827; margin: 2px 0; }
-        .badge { display: inline-block; font-size: 8pt; padding: 1px 7px; border-radius: 8px; background: #ecfdf5; color: #047857; }
+        .badge { display: inline-block; font-size: 8pt; padding: 1px 7px; border-radius: 8px; background: #f1f6f3; color: #047857; }
         .badge.pending { background: #fffbeb; color: #b45309; }
         .label { font-size: 8pt; color: #9ca3af; text-transform: uppercase; letter-spacing: .5px; margin-top: 8px; }
         .text { white-space: pre-line; text-align: justify; }
-        h2 { color: #065f46; font-size: 14pt; border-bottom: 1px solid #d1fae5; padding-bottom: 4px; }
+        h2 { color: #1a3d2e; font-size: 14pt; border-bottom: 1px solid #dcebe2; padding-bottom: 4px; }
         .footer { position: fixed; bottom: -1.2cm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #9ca3af; }
     </style>
 </head>

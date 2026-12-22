@@ -40,11 +40,11 @@
 
     @php
         $cards = [
-            'present' => ['Présents', 'bg-brand-500'],
+            'present' => ['Présents', 'bg-brand-700'],
             'left' => ['Partis', 'bg-gray-400'],
             'late' => ['En retard', 'bg-amber-500'],
             'absent' => ['Absents', 'bg-red-500'],
-            'expected' => ['Attendus', 'bg-sky-500'],
+            'expected' => ['Attendus', 'bg-gray-400'],
         ];
         $states = [
             'present' => ['Présent', 'badge-brand'],

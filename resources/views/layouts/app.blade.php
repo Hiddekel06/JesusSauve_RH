@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="theme-color" content="#ffffff">
+        <meta name="theme-color" content="#0f241b">
 
         <title>{{ isset($title) ? $title.' · ' : '' }}Jésus Sauve RH</title>
         @include('partials.favicons')
@@ -144,7 +144,7 @@
                                         <span class="block text-sm font-medium leading-tight text-gray-900">{{ $authUser->full_name }}</span>
                                         <span class="block text-xs leading-tight text-gray-500">{{ $authUser->roleLabel() }}</span>
                                     </span>
-                                    <span class="avatar from-brand-500 to-brand-700 text-white">{{ $authUser->initials() }}</span>
+                                    <span class="avatar bg-brand-800 text-white">{{ $authUser->initials() }}</span>
                                 </button>
                             </x-slot>
 

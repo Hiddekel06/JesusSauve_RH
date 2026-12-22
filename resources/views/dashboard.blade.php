@@ -18,12 +18,10 @@
 
     {{-- Bandeau d'accueil --}}
     <section class="hero mb-6">
-        <img src="{{ asset('images/LogoJS.png') }}" alt="" aria-hidden="true"
-             class="pointer-events-none absolute -right-10 -top-10 hidden h-64 w-64 rotate-12 object-contain opacity-[0.07] brightness-0 invert sm:block">
         <div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
-                <p class="text-sm font-medium text-brand-200/90">{{ ucfirst(now($tz)->locale('fr')->isoFormat('dddd D MMMM YYYY')) }}</p>
-                <h1 class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{{ $greeting }}, {{ $user->first_name }} 👋</h1>
+                <p class="text-sm font-medium text-white/60">{{ ucfirst(now($tz)->locale('fr')->isoFormat('dddd D MMMM YYYY')) }}</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{{ $greeting }}, {{ $user->first_name }}</h1>
                 <p class="mt-2 max-w-xl text-sm text-white/70">
                     @if($manager)
                         {{ $user->hasChurchScope() ? 'Vue d\'ensemble de l\'église' : ($user->site->name ?? 'Votre site') }} :
@@ -65,7 +63,7 @@
                     <span class="stat-icon hidden sm:flex"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ico['users'] }}"/></svg></span>
                 </div>
                 <p class="stat-value mt-1">{{ number_format($stats['members'], 0, ',', ' ') }}</p>
-                <p class="stat-hint"><span class="font-medium text-brand-600">+{{ $stats['new_this_month'] }}</span> ce mois-ci</p>
+                <p class="stat-hint"><span class="font-medium text-gray-900">+{{ $stats['new_this_month'] }}</span> ce mois-ci</p>
             </div>
             <div class="stat">
                 <div class="flex items-start justify-between gap-3">
@@ -75,7 +73,7 @@
                 <p class="stat-value mt-1">{{ $stats['workers'] }}</p>
                 <p class="stat-hint">Membres engagés dans un département</p>
             </div>
-            <a href="{{ route('attendance.team') }}" class="stat group transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop">
+            <a href="{{ route('attendance.team') }}" class="stat group transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-pop">
                 <div class="flex items-start justify-between gap-3">
                     <p class="stat-label">Présents aujourd'hui</p>
                     <span class="stat-icon hidden sm:flex"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ico['clock'] }}"/></svg></span>
@@ -83,7 +81,7 @@
                 <p class="stat-value mt-1">{{ $stats['present'] }}<span class="text-base font-normal text-gray-400"> / {{ $stats['workers'] }}</span></p>
                 <div class="mt-3 flex items-center gap-3">
                     <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
-                        <div class="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600" style="width: {{ $rate ?? 0 }}%"></div>
+                        <div class="h-full rounded-full bg-brand-700" style="width: {{ $rate ?? 0 }}%"></div>
                     </div>
                     <span class="text-xs font-medium text-gray-500">{{ $rate ?? 0 }}%</span>
                 </div>
@@ -127,7 +125,7 @@
                                     <span class="font-medium text-gray-900">{{ $site->users_count }}</span>
                                 </div>
                                 <div class="h-1.5 overflow-hidden rounded-full bg-gray-100">
-                                    <div class="h-full rounded-full bg-brand-500" style="width: {{ round($site->users_count / $total * 100) }}%"></div>
+                                    <div class="h-full rounded-full bg-brand-700" style="width: {{ round($site->users_count / $total * 100) }}%"></div>
                                 </div>
                             </div>
                         @endforeach
@@ -136,11 +134,11 @@
                         <p class="mb-3 text-sm text-gray-500">Hommes / femmes</p>
                         <div class="flex h-2 overflow-hidden rounded-full bg-gray-100">
                             <div class="h-full bg-gray-800" style="width: {{ round($stats['men'] / $total * 100) }}%"></div>
-                            <div class="h-full bg-brand-400" style="width: {{ round($stats['women'] / $total * 100) }}%"></div>
+                            <div class="h-full bg-gray-400" style="width: {{ round($stats['women'] / $total * 100) }}%"></div>
                         </div>
                         <div class="mt-3 flex justify-between text-sm">
                             <span class="flex items-center gap-2 text-gray-600"><span class="dot bg-gray-800"></span>Hommes <strong class="font-medium text-gray-900">{{ $stats['men'] }}</strong></span>
-                            <span class="flex items-center gap-2 text-gray-600"><span class="dot bg-brand-400"></span>Femmes <strong class="font-medium text-gray-900">{{ $stats['women'] }}</strong></span>
+                            <span class="flex items-center gap-2 text-gray-600"><span class="dot bg-gray-400"></span>Femmes <strong class="font-medium text-gray-900">{{ $stats['women'] }}</strong></span>
                         </div>
                     </div>
                 </div>
@@ -204,8 +202,8 @@
                         labels: @json($chart['labels']),
                         datasets: [{
                             data: @json($chart['values']),
-                                                        backgroundColor: (ctx) => ctx.dataIndex === ctx.dataset.data.length - 1 ? '#10b981' : '#d1fae5',
-                            hoverBackgroundColor: '#059669',
+                                                        backgroundColor: (ctx) => ctx.dataIndex === ctx.dataset.data.length - 1 ? '#1a3d2e' : '#d4d4d8',
+                            hoverBackgroundColor: '#214d3a',
                             borderRadius: 6,
                             maxBarThickness: 36,
                         }],

@@ -61,7 +61,7 @@
                                 <span class="font-medium text-gray-900">{{ $row['total'] }}</span>
                             </div>
                             <div class="h-1.5 overflow-hidden rounded-full bg-gray-100">
-                                <div class="h-full rounded-full bg-brand-500" style="width: {{ $stats['total'] ? round($row['total'] / $stats['total'] * 100) : 0 }}%"></div>
+                                <div class="h-full rounded-full bg-brand-700" style="width: {{ $stats['total'] ? round($row['total'] / $stats['total'] * 100) : 0 }}%"></div>
                             </div>
                         </div>
                     @empty
@@ -163,7 +163,7 @@
                     type: 'bar',
                     data: {
                         labels: data.map(m => m.label),
-                        datasets: [{ label: 'Témoignages', data: data.map(m => m.count), backgroundColor: '#10b981', hoverBackgroundColor: '#059669', borderRadius: 6, maxBarThickness: 36 }],
+                        datasets: [{ label: 'Témoignages', data: data.map(m => m.count), backgroundColor: '#1a3d2e', hoverBackgroundColor: '#214d3a', borderRadius: 6, maxBarThickness: 36 }],
                     },
                     options: {
                         responsive: true,
