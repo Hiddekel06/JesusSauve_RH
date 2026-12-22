@@ -1,4 +1,4 @@
-{{-- Globe 3D : où l'église est implantée. Au chargement, des particules venues des bords forment les continents, puis le globe apparaît. --}}
+{{-- Globe 3D : où l'église est implantée. Au chargement, des particules venues des bords forment la Terre, puis le globe bleu apparaît. --}}
 @php
     $globeSites = $sites->filter->isLocated()->map(fn ($s) => [
         'name' => $s->name,
@@ -11,7 +11,7 @@
     $unplaced = $sites->count() - $globeSites->count();
 @endphp
 <section class="relative overflow-hidden rounded-3xl text-[#2a2d36] ring-1 ring-black/5"
-         style="background: linear-gradient(180deg, #fcfaf6 0%, #f1ebe1 100%);"
+         style="background: linear-gradient(180deg, #f7faff 0%, #e6eef9 100%);"
          x-data="sitesGlobe(@js($globeSites))" x-init="watchVisible()">
     <div class="relative h-[calc(100vh-18.5rem)] min-h-[480px]">
         {{-- Halo doré derrière le globe --}}
@@ -24,7 +24,7 @@
 
         {{-- Titre --}}
         <div class="pointer-events-none absolute left-6 top-6 sm:left-8 sm:top-8">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#b5822a]">Nos implantations</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#1d5fa8]">Nos implantations</p>
             <p class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
                 {{ $stats['countries'] }} pays · {{ $stats['sites'] }} {{ $stats['sites'] > 1 ? 'sites' : 'site' }}
             </p>
@@ -39,9 +39,9 @@
                  class="no-scrollbar absolute bottom-6 left-6 right-6 flex gap-2 overflow-x-auto pb-1 sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-8 lg:w-64 lg:flex-col lg:overflow-visible">
                 @foreach($globeSites as $i => $gs)
                     <button type="button" @click="focusSite({{ $i }})"
-                            :class="active === {{ $i }} ? 'bg-white ring-[#b5822a]/50 shadow-md' : 'bg-white/70 ring-black/5 hover:bg-white'"
+                            :class="active === {{ $i }} ? 'bg-white ring-[#1d5fa8]/50 shadow-md' : 'bg-white/70 ring-black/5 hover:bg-white'"
                             class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left shadow-sm ring-1 backdrop-blur transition">
-                        <span class="h-2 w-2 shrink-0 rounded-full {{ $gs['hq'] ? 'bg-[#d9a441] shadow-[0_0_10px_rgba(217,164,65,.8)]' : 'bg-[#4e2f1c]' }}"></span>
+                        <span class="h-2 w-2 shrink-0 rounded-full {{ $gs['hq'] ? 'bg-[#f0b429] shadow-[0_0_10px_rgba(240,180,41,.8)]' : 'bg-[#1d5fa8]' }}"></span>
                         <span class="min-w-0">
                             <span class="block truncate text-sm font-medium">{{ $gs['name'] }}</span>
                             <span class="block truncate text-[11px] text-[#2a2d36]/50">{{ $gs['country'] ?? '' }}{{ $gs['hq'] ? ' · Siège' : '' }}</span>
@@ -87,7 +87,8 @@
                     try {
                         world = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')).json();
                     } catch (e) { this.failed = true; return; }
-                    const palette = ['#c8955a', '#b98245', '#d6a868', '#a8743e', '#cf9e5f', '#bf8c50'];
+                    // Couleurs naturelles de la Terre, adoucies : plaines, savanes, déserts.
+                    const palette = ['#b9cc9b', '#cfd5a6', '#e2d6ae', '#c6c99a', '#aec493', '#d9cba0'];
                     const countries = topojson.feature(world, world.objects.countries).features
                         .filter((f) => f.properties.name !== 'Antarctica')
                         .map((f, i) => ({ ...this.cleanGeometry(f), color: palette[i % palette.length] }));
@@ -104,20 +105,20 @@
 
                     globe.width(el.clientWidth).height(el.clientHeight)
                         .backgroundColor('rgba(0,0,0,0)')
-                        .showAtmosphere(true).atmosphereColor('#e8b450').atmosphereAltitude(0.14)
+                        .showAtmosphere(true).atmosphereColor('#7cc4ff').atmosphereAltitude(0.16)
                         .pointOfView({ lat: focus.lat, lng: focus.lng, altitude });
 
-                    // Globe clair : océans ivoire, continents couleur sable et ocre.
+                    // Océans bleus, continents aux couleurs naturelles.
                     const material = globe.globeMaterial();
-                    material.color.set('#f6eedf');
-                    material.emissive?.set('#efe3cc');
-                    material.emissiveIntensity = 0.4;
-                    material.shininess = 4;
+                    material.color.set('#3f86cc');
+                    material.emissive?.set('#123d6b');
+                    material.emissiveIntensity = 0.35;
+                    material.shininess = 12;
 
                     globe.polygonsData(countries)
                         .polygonCapColor((f) => f.color)
                         .polygonSideColor(() => 'rgba(0,0,0,0)')
-                        .polygonStrokeColor(() => 'rgba(255, 250, 240, 0.7)')
+                        .polygonStrokeColor(() => 'rgba(255, 255, 255, 0.55)')
                         .polygonAltitude(0.006)
                         .polygonsTransitionDuration(0)
                         .polygonLabel(() => '');
@@ -178,7 +179,7 @@
                     };
 
                     // Points d'arrivée : continents de la face visible, et quelques points d'océan pour dessiner la sphère.
-                    const wantLand = small ? 1700 : 3200, wantSea = small ? 300 : 550;
+                    const wantLand = small ? 1500 : 2800, wantSea = small ? 700 : 1300;
                     const pts = [];
                     let land = 0, sea = 0;
                     for (let k = 0; k < 120000 && (land < wantLand || sea < wantSea); k++) {
@@ -192,7 +193,7 @@
                         const sc = globe.getScreenCoords(lat, lng, 0.006);
                         if (!sc || !isFinite(sc.x)) continue;
                         color ? land++ : sea++;
-                        pts.push({ tx: sc.x, ty: sc.y, color: color || '#d8c6a6', a: color ? 0.95 : 0.45 });
+                        pts.push({ tx: sc.x, ty: sc.y, color: color || '#4a90d9', a: color ? 0.95 : 0.7 });
                     }
                     if (!pts.length) return Promise.resolve();
 
@@ -238,7 +239,7 @@
                     setTimeout(() => {
                         globe.ringsData(this.sites)
                             .ringLat('lat').ringLng('lng')
-                            .ringColor(() => (t) => `rgba(181, 130, 42, ${1 - t})`)
+                            .ringColor(() => (t) => `rgba(240, 180, 41, ${1 - t})`)
                             .ringMaxRadius(4).ringPropagationSpeed(2.2).ringRepeatPeriod(1300)
                             .ringAltitude(0.008);
                         this.markClusters();
@@ -324,17 +325,17 @@
     </script>
     <style>
         .globe-halo { position: absolute; left: 50%; top: 50%; width: min(78vh, 85%); aspect-ratio: 1; transform: translate(-50%, -50%) scale(.6); border-radius: 9999px; pointer-events: none;
-            background: radial-gradient(circle, rgba(255, 224, 160, .75) 0%, rgba(255, 214, 140, .32) 38%, rgba(255, 214, 140, 0) 68%); opacity: .35; transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.2, .8, .2, 1); }
+            background: radial-gradient(circle, rgba(150, 205, 255, .75) 0%, rgba(125, 190, 255, .3) 38%, rgba(125, 190, 255, 0) 68%); opacity: .35; transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.2, .8, .2, 1); }
         .globe-halo.is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
         .globe-wave { position: absolute; left: 50%; top: 50%; width: min(60vh, 70%); aspect-ratio: 1; transform: translate(-50%, -50%) scale(.7); border-radius: 9999px; pointer-events: none; opacity: 0;
-            background: radial-gradient(circle, rgba(232, 180, 80, 0) 62%, rgba(232, 180, 80, .35) 70%, rgba(232, 180, 80, 0) 74%); }
+            background: radial-gradient(circle, rgba(90, 160, 235, 0) 62%, rgba(90, 160, 235, .35) 70%, rgba(90, 160, 235, 0) 74%); }
         .globe-wave.is-on { animation: globe-wave 1.8s ease-out; }
         @keyframes globe-wave { 0% { opacity: .9; transform: translate(-50%, -50%) scale(.75); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); } }
         .globe-label { display: flex; align-items: center; gap: 6px; transform: translate(-7px, -50%); transition: opacity .3s; cursor: pointer; background: none; border: 0; padding: 0; }
-        .globe-dot { width: 10px; height: 10px; border-radius: 9999px; background: #4e2f1c; box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 1px 4px rgba(0, 0, 0, .25); flex-shrink: 0; }
-        .globe-dot.is-hq { background: #d9a441; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 0 14px rgba(217, 164, 65, .9); }
-        .globe-name { font: 600 11px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; color: #2a2d36; white-space: nowrap; padding: 3px 8px; border-radius: 9999px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(78, 47, 28, .12); box-shadow: 0 2px 8px rgba(60, 40, 20, .12); }
-        .globe-label:hover .globe-name { background: #fff; color: #4e2f1c; }
+        .globe-dot { width: 10px; height: 10px; border-radius: 9999px; background: #0f2d52; box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 1px 4px rgba(0, 0, 0, .25); flex-shrink: 0; }
+        .globe-dot.is-hq { background: #f0b429; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 0 14px rgba(240, 180, 41, .9); }
+        .globe-name { font: 600 11px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; color: #2a2d36; white-space: nowrap; padding: 3px 8px; border-radius: 9999px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(15, 45, 82, .12); box-shadow: 0 2px 8px rgba(15, 45, 82, .15); }
+        .globe-label:hover .globe-name { background: #fff; color: #1d5fa8; }
         .globe-name.is-grouped { display: none; }
         .globe-label:hover .globe-name.is-grouped { display: inline; }
     </style>

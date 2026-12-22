@@ -26,7 +26,15 @@ class SitesPageTest extends TestCase
             ->assertSee('miniMap($el, 14.6695, -17.432)', false)
             ->assertSee('google.com/maps/dir', false)
             ->assertSee('1 pays · 2 sites')
-            ->assertSee('1 site n\'est pas encore placé');
+            ->assertSee('1 site n\'est pas encore placé')
+            ->assertSee('faites de toutes les nations des disciples')
+            ->assertSee('Matthieu 28:19')
+            ->assertSee('dakarMap(', false)
+            ->assertSee('dakar-communes.geojson', false);
+
+        $communes = json_decode(file_get_contents(public_path('geo/dakar-communes.geojson')), true);
+        $this->assertCount(53, $communes['features']);
+        $this->assertContains('Médina', array_column(array_column($communes['features'], 'properties'), 'name'));
     }
 
     public function test_site_position_and_headquarters_flag_are_saved(): void
