@@ -15,7 +15,7 @@
     <x-flash />
 
     <form method="POST" action="{{ route('communication.store') }}" x-data="composer(@js($lists), @js(['preview' => route('communication.preview'), 'people' => route('communication.people')]))"
-          x-init="init()" @submit="confirmSend($event)" class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          x-init="init()" @submit="confirmSend($event)" class="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
         @csrf
         <input type="hidden" name="audience_type" :value="type">
         <template x-for="id in currentIds()" :key="id"><input type="hidden" name="audience_ids[]" :value="id"></template>
@@ -141,6 +141,16 @@
             $mailFrom = $commSettings->get('mail.from_name') ?: 'Jésus Sauve';
         @endphp
         <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            {{-- Bouton d'envoi : en haut de la colonne collante (ordinateur), barre fixe en bas (mobile) --}}
+            <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                <button type="submit" class="btn-primary w-full" :disabled="!counts.total">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+                    <span x-text="'Envoyer à ' + (counts.total ?? '…') + ' personne' + (counts.total > 1 ? 's' : '')"></span>
+                </button>
+                <p class="mt-1.5 text-center text-xs text-gray-500">
+                    Notification<span x-show="channels.includes('sms')"> + SMS</span><span x-show="channels.includes('email')"> + email</span>
+                </p>
+            </div>
             <div class="card p-5" @mouseenter="paused = true" @mouseleave="paused = false">
                 <div class="mb-4 flex items-center justify-between">
                     <p class="section-title">Aperçu</p>
@@ -165,7 +175,7 @@
 
                 {{-- Téléphone --}}
                 <div class="mx-auto w-full max-w-[17rem] rounded-[2.2rem] bg-gray-900 p-2 shadow-lg">
-                    <div class="relative h-[25rem] overflow-hidden rounded-[1.8rem] bg-white">
+                    <div class="relative h-[25rem] overflow-hidden rounded-[1.8rem] bg-white lg:h-[min(25rem,calc(100vh-22rem))] lg:min-h-[15rem]">
                         <span class="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-gray-900"></span>
 
                         {{-- 1. Notification sur l'écran verrouillé --}}
@@ -226,10 +236,6 @@
                     </div>
                 </div>
             </div>
-            <button type="submit" class="btn-primary w-full" :disabled="!counts.total">
-                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
-                <span x-text="'Envoyer à ' + (counts.total ?? '…') + ' personne' + (counts.total > 1 ? 's' : '')"></span>
-            </button>
         </aside>
     </form>
 
