@@ -199,8 +199,17 @@
                             </div>
 
                             {{-- Pièces jointes --}}
-                            <div x-show="detail.attachments?.length">
-                                <p class="section-title mb-2">Pièces jointes <span class="normal-case tracking-normal text-gray-400" x-text="'(' + (detail.attachments?.length ?? 0) + ')'"></span></p>
+                            <div x-show="detail.attachments?.length || detail.canManage">
+                                <p class="section-title mb-2">Pièces jointes <span x-show="detail.attachments?.length" class="normal-case tracking-normal text-gray-400" x-text="'(' + (detail.attachments?.length ?? 0) + ')'"></span></p>
+                                <label x-show="detail.canManage && (detail.attachments?.length ?? 0) < config.maxFiles"
+                                       :class="busy ? 'pointer-events-none opacity-60' : ''"
+                                       class="mb-2 flex w-full cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-gray-200 px-4 py-3 text-left text-sm text-gray-600 transition hover:border-brand-300 hover:bg-brand-50/40">
+                                    <svg class="h-5 w-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13"/></svg>
+                                    <span><span class="font-medium text-brand-700" x-text="busy ? 'Envoi en cours…' : 'Joindre un fichier'"></span> <span class="block text-xs text-gray-400">Programme, affiche, PDF, Word, Excel…</span></span>
+                                    <input type="file" multiple class="hidden" accept="{{ collect(\App\Models\PtaAttachment::EXTENSIONS)->map(fn ($e) => '.'.$e)->join(',') }}"
+                                           @change="attachFromDetail($event.target.files); $event.target.value = ''">
+                                </label>
+                                <p class="error -mt-1 mb-2" x-show="detailFileError" x-text="detailFileError"></p>
                                 <div class="grid grid-cols-2 gap-2" x-show="detail.attachments?.some((f) => f.image)">
                                     <template x-for="file in (detail.attachments ?? []).filter((f) => f.image)" :key="file.id">
                                         <a :href="file.url" target="_blank" rel="noopener" class="group relative block overflow-hidden rounded-xl border border-gray-200 bg-gray-50" :title="file.name">
@@ -652,6 +661,7 @@
                 editingId: null,
                 form: emptyForm(),
                 files: { existing: [], added: [], removed: [], drag: false },
+                detailFileError: '',
                 errors: {},
                 busy: false,
                 toast: '',
@@ -970,6 +980,7 @@
                 weekdayName(date) { return date ? days[new Date(date + 'T12:00:00').getDay()] : ''; },
 
                 openDetail(event) {
+                    this.detailFileError = '';
                     this.detail = this.full(event.title, event.extendedProps);
                     this.hideHover();
                     this.statusForm = { status: this.detail.auto ? 'done' : (this.detail.savedStatus ?? 'planned'), note: this.detail.note ?? '' };
@@ -1062,6 +1073,29 @@
                 toggleRemove(id) {
                     this.files.removed = this.files.removed.includes(id) ? this.files.removed.filter((x) => x !== id) : [...this.files.removed, id];
                 },
+                // Depuis le détail : envoi immédiat, sans passer par le formulaire.
+                async attachFromDetail(list) {
+                    const files = Array.from(list);
+                    const room = config.maxFiles - (this.detail.attachments?.length ?? 0);
+                    const bad = files.find((f) => !config.fileTypes.includes(this.extOf(f.name)) || f.size > config.maxFileKb * 1024);
+                    this.detailFileError = '';
+                    if (bad) { this.detailFileError = `« ${bad.name} » : format non accepté ou fichier de plus de 10 Mo.`; return; }
+                    if (files.length > room) { this.detailFileError = `${config.maxFiles} pièces jointes au plus par activité.`; return; }
+                    const body = new FormData();
+                    files.forEach((file) => body.append('files[]', file));
+                    this.busy = true;
+                    try {
+                        const res = await fetch(`${config.baseUrl}/${this.detail.activityId}/pieces-jointes`, {
+                            method: 'POST', body,
+                            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) { this.detailFileError = Object.values(data.errors ?? {})[0]?.[0] ?? "Le fichier n'a pas pu être envoyé."; return; }
+                        this.detail.attachments = data.attachments;
+                        if (this.activities[this.detail.activityId]) this.activities[this.detail.activityId].attachments = data.attachments;
+                    } finally { this.busy = false; }
+                },
+
                 async syncFiles(activityId) {
                     const csrf = document.querySelector('meta[name=csrf-token]').content;
                     for (const id of this.files.removed) {
