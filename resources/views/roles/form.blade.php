@@ -101,9 +101,9 @@
         </fieldset>
     </form>
 
-    {{-- Suppression --}}
+    {{-- Suppression : une fenêtre de confirmation, avec le choix du rôle de remplacement --}}
     @if($editing && ! $role->is_system)
-        <div class="card border-red-200/70" x-data="{ open: false }">
+        <div class="card border-red-200/70">
             <div class="card-body flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="card-title">Supprimer ce rôle</h2>
@@ -115,24 +115,44 @@
                         @endif
                     </p>
                 </div>
-                <button type="button" @click="open = !open" class="btn-danger">Supprimer…</button>
+                <button type="button" x-data @click="$dispatch('open-modal', 'delete-role')" class="btn-danger">Supprimer…</button>
             </div>
-            <form x-show="open" x-cloak method="POST" action="{{ route('roles.destroy', $role) }}"
-                  class="card-footer flex flex-col gap-3 sm:flex-row sm:items-end"
-                  onsubmit="return confirm('Supprimer définitivement le rôle « {{ $role->name }} » ?')">
-                @csrf @method('DELETE')
-                @if($role->users_count)
-                    <div class="flex-1">
-                        <label class="label" for="r-repl">Nouveau rôle pour ces membres</label>
-                        <select id="r-repl" name="replacement" required class="input">
-                            @foreach($replacements as $r)
-                                <option value="{{ $r->slug }}" @selected($r->slug === \App\Models\Role::DEFAULT)>{{ $r->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
-                <button type="submit" class="btn-danger">Confirmer la suppression</button>
-            </form>
         </div>
+
+        <x-modal name="delete-role" :show="$errors->has('replacement')" maxWidth="md" focusable>
+            <form method="POST" action="{{ route('roles.destroy', $role) }}">
+                @csrf @method('DELETE')
+                <div class="flex gap-4 p-6">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1 pt-1">
+                        <h2 class="text-base font-semibold text-gray-900">Supprimer le rôle « {{ $role->name }} » ?</h2>
+                        <p class="mt-1.5 text-sm leading-6 text-gray-600">
+                            @if($role->users_count)
+                                {{ $role->users_count }} membre(s) ont ce rôle. Choisissez celui qu'ils recevront à la place : leurs droits changeront aussitôt.
+                            @else
+                                Aucun membre n'a ce rôle. Cette action est définitive.
+                            @endif
+                        </p>
+                        @if($role->users_count)
+                            <div class="mt-4">
+                                <label class="label" for="r-repl">Nouveau rôle pour ces membres</label>
+                                <select id="r-repl" name="replacement" required class="input">
+                                    @foreach($replacements as $r)
+                                        <option value="{{ $r->slug }}" @selected(old('replacement', \App\Models\Role::DEFAULT) === $r->slug)>{{ $r->name }}</option>
+                                    @endforeach
+                                </select>
+                                <x-input-error :messages="$errors->get('replacement')" class="error" />
+                            </div>
+                        @endif
+                    </div>
+                </div>
+                <div class="flex flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 px-6 py-4 sm:flex-row sm:justify-end">
+                    <button type="button" @click="$dispatch('close-modal', 'delete-role')" class="btn-secondary">Annuler</button>
+                    <button type="submit" class="btn bg-red-600 text-white shadow-sm hover:bg-red-700">Supprimer définitivement</button>
+                </div>
+            </form>
+        </x-modal>
     @endif
 </x-app-layout>

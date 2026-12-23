@@ -92,5 +92,11 @@ return [
                 'intercession.view_all' => 'Accéder aux groupes d’intercession sans en être membre',
             ],
         ],
+        'audit' => [
+            'label' => 'Sécurité',
+            'permissions' => [
+                'audit.view' => 'Consulter le journal d’activité (connexions, refus, actions sensibles) — rôle « toute l’église » uniquement',
+            ],
+        ],
     ],
 ];

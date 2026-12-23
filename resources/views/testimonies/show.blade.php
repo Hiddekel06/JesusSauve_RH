@@ -65,7 +65,7 @@
                                     @if ($audio->transcription_model) <span class="font-normal text-gray-400">· Whisper {{ $audio->transcription_model }}</span> @endif
                                 </label>
                                 @if ($audio->transcription_status !== 'processing')
-                                    <form method="POST" action="{{ route('testimonies.audios.transcribe', [$department, $audio]) }}" onsubmit="return {{ $audio->isEdited() ? "confirm('Relancer Whisper ? Votre correction manuelle sera conservée, seul le texte brut sera remplacé.')" : 'true' }}">
+                                    <form method="POST" action="{{ route('testimonies.audios.transcribe', [$department, $audio]) }}" @if($audio->isEdited()) data-confirm-title="Relancer la transcription ?" data-confirm="Votre correction manuelle sera conservée, seul le texte brut sera remplacé." data-confirm-button="Relancer" data-confirm-tone="warning" @endif>
                                         @csrf
                                         <button class="btn-ghost btn-sm">
                                             {{ $audio->transcription_status === 'done' ? 'Retranscrire' : 'Lancer la transcription' }}
@@ -188,7 +188,7 @@
             </div>
 
             @if ($canManage)
-                <form method="POST" action="{{ route('testimonies.destroy', [$department, $testimony]) }}" onsubmit="return confirm('Supprimer ce témoignage ? Ses messages WhatsApp retourneront dans le tri.')">
+                <form method="POST" action="{{ route('testimonies.destroy', [$department, $testimony]) }}" data-confirm-title="Supprimer ce témoignage ?" data-confirm="Ses messages WhatsApp retourneront dans le tri." data-confirm-button="Supprimer">
                     @csrf @method('DELETE')
                     <button class="btn-danger w-full">Supprimer le témoignage</button>
                 </form>

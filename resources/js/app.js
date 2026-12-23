@@ -64,4 +64,56 @@ Alpine.data('pushToggle', () => ({
     },
 }));
 
+
+// ---- Fenêtre de confirmation de l'application (remplace l'alerte confirm() du navigateur) ----
+// En JS : if (await window.confirmDialog({ title, message, button, tone: 'danger' | 'warning' })) { … }
+window.confirmDialog = (options = {}) => new Promise((resolve) => {
+    window.dispatchEvent(new CustomEvent('confirm-dialog', { detail: { ...options, resolve } }));
+});
+
+// En HTML : <form data-confirm="Message" data-confirm-title="…" data-confirm-button="Supprimer">
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+    if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
+    event.preventDefault();
+    event.stopPropagation();
+    const submitter = event.submitter && event.submitter.form === form ? event.submitter : null;
+    window.confirmDialog({
+        title: form.dataset.confirmTitle,
+        message: form.dataset.confirm,
+        button: form.dataset.confirmButton,
+        tone: form.dataset.confirmTone || 'danger',
+    }).then((ok) => {
+        if (!ok) return;
+        form.dataset.confirmed = '1';
+        submitter ? form.requestSubmit(submitter) : form.requestSubmit();
+    });
+}, true);
+
+Alpine.data('confirmDialog', () => ({
+    open: false,
+    title: '',
+    message: '',
+    button: '',
+    tone: 'danger',
+    resolve: null,
+    ask(detail) {
+        this.resolve?.(false);
+        this.title = detail.title || 'Confirmer';
+        this.message = detail.message || '';
+        this.button = detail.button || 'Confirmer';
+        this.tone = detail.tone || 'danger';
+        this.resolve = detail.resolve;
+        this.open = true;
+        this.$nextTick(() => this.$refs.cancel?.focus());
+    },
+    answer(ok) {
+        this.open = false;
+        const resolve = this.resolve;
+        this.resolve = null;
+        resolve?.(ok);
+    },
+}));
+
 Alpine.start();

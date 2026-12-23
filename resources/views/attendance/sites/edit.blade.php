@@ -133,7 +133,7 @@
                     Imprimer l'affiche
                 </a>
                 <form method="POST" action="{{ route('attendance.sites.regenerate', $site) }}"
-                      onsubmit="return confirm('L\'ancien QR code ne fonctionnera plus. Il faudra réimprimer l\'affiche. Continuer ?')">
+                      data-confirm-title="Générer un nouveau QR code ?" data-confirm="L'ancien QR code ne fonctionnera plus : il faudra réimprimer l'affiche." data-confirm-button="Générer" data-confirm-tone="warning">
                     @csrf
                     <button class="btn-secondary w-full">Générer un nouveau QR code</button>
                 </form>
@@ -161,7 +161,7 @@
                         <button type="submit" form="delete-schedule-{{ $schedule->id }}" class="btn-danger btn-sm" title="Supprimer">Supprimer</button>
                     </div>
                 </form>
-                <form id="delete-schedule-{{ $schedule->id }}" method="POST" action="{{ route('attendance.schedules.destroy', $schedule) }}" onsubmit="return confirm('Supprimer cet horaire ?')" class="hidden">
+                <form id="delete-schedule-{{ $schedule->id }}" method="POST" action="{{ route('attendance.schedules.destroy', $schedule) }}" data-confirm-title="Supprimer cet horaire ?" data-confirm="Les retards et absences ne seront plus calculés avec cet horaire." data-confirm-button="Supprimer" class="hidden">
                     @csrf @method('DELETE')
                 </form>
             @empty

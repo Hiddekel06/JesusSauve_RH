@@ -94,7 +94,7 @@ class CalendarController extends Controller
     public function update(Request $request, PtaActivity $activity)
     {
         abort_unless(PtaAccess::canManageActivity($request->user(), $activity), 403);
-        $data = $this->validated($request);
+        $data = $this->validated($request, $activity);
         $this->authorizeTarget($request->user(), $data);
 
         $activity->update($data);
@@ -214,8 +214,9 @@ class CalendarController extends Controller
         return $this->done($request, 'Statut mis à jour : '.config('pta.statuses.'.$data['status']).'.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?PtaActivity $activity = null): array
     {
+        $user = $request->user();
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -229,7 +230,12 @@ class CalendarController extends Controller
             'start_time' => ['nullable', 'required_if:all_day,0,false', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i'],
             'location' => ['nullable', 'string', 'max:150'],
-            'responsible_id' => ['nullable', 'exists:users,id'],
+            // Responsable : une personne de son périmètre (celui déjà choisi reste accepté).
+            'responsible_id' => ['nullable', 'integer', function ($attribute, $value, $fail) use ($user, $activity) {
+                if ((int) $value !== (int) $activity?->responsible_id && ! $user->limitUsers(User::query())->whereKey($value)->exists()) {
+                    $fail('Choisissez un responsable parmi les personnes de votre périmètre.');
+                }
+            }],
             'status' => ['nullable', Rule::in(PtaActivity::STATUSES)],
             'status_note' => ['nullable', 'string', 'max:2000'],
             'auto_validate' => ['boolean'],

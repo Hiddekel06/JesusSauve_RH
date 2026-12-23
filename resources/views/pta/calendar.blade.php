@@ -996,10 +996,10 @@
                 },
 
                 async removeActivity() {
-                    const msg = this.detail.recurring
-                        ? `Supprimer toute la série « ${this.detail.title} » ? Pour une seule date, marquez-la plutôt « Annulée ».`
-                        : `Supprimer « ${this.detail.title} » ?`;
-                    if (!confirm(msg)) return;
+                    const ok = await window.confirmDialog(this.detail.recurring
+                        ? { title: `Supprimer toute la série « ${this.detail.title} » ?`, message: 'Toutes les dates de la série seront supprimées. Pour une seule date, marquez-la plutôt « Annulée ».', button: 'Supprimer la série' }
+                        : { title: `Supprimer « ${this.detail.title} » ?`, message: 'Cette activité sera retirée du calendrier.', button: 'Supprimer' });
+                    if (!ok) return;
                     const data = await this.request(`${config.baseUrl}/${this.detail.activityId}`, 'DELETE');
                     if (!data) return;
                     this.detail = null;

@@ -82,7 +82,11 @@ class MessageController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'body' => ['required', 'string', 'max:2000'],
-            'url' => ['nullable', 'string', 'max:255'],
+            'url' => ['nullable', 'string', 'max:255', function ($attribute, $value, $fail) {
+                if (! \App\Models\Message::isInternalUrl($value)) {
+                    $fail('Le lien doit mener à une page de l\'application (ex. /pta).');
+                }
+            }],
             'channels' => ['nullable', 'array'],
             'channels.*' => [Rule::in(['sms', 'email'])],
         ], [

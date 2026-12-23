@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\MessageMail;
 use App\Models\AppSetting;
 use App\Models\Message;
+use App\Services\Audit\Audit;
 use App\Services\Communication\CommunicationSettings;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -92,7 +93,12 @@ class SettingsController extends Controller
             $values[preg_replace('/_/', '.', $flag, 1)] = $request->boolean($flag) ? 1 : 0;
         }
 
+        // Journal : seulement le nom des réglages modifiés, jamais leur valeur (identifiants, clés…).
+        $changed = collect($values)->filter(fn ($v, $k) => (string) $this->settings->get($k) !== (string) $v)->keys()->values()->all();
         AppSetting::put($values);
+        if ($changed) {
+            Audit::record('settings.updated', null, count($changed).' réglage(s) modifié(s)', ['keys' => $changed]);
+        }
 
         return back()->with('status', 'Paramètres enregistrés.');
     }

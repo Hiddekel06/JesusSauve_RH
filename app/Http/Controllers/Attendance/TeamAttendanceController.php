@@ -191,8 +191,8 @@ class TeamAttendanceController extends Controller
         Gate::authorize('attendance.correct', $worker);
 
         $site = Site::findOrFail($data['site_id']);
-        if (! $this->workerSites($worker)->contains('id', $site->id)) {
-            throw ValidationException::withMessages(['site_id' => "Cet ouvrier n'est pas rattaché à ce site."]);
+        if (! $this->workerSites($worker)->contains('id', $site->id) || ! $request->user()->canReachSite($site)) {
+            throw ValidationException::withMessages(['site_id' => "Cet ouvrier n'est pas rattaché à ce site, ou ce site n'est pas dans votre périmètre."]);
         }
 
         $in = CarbonImmutable::parse("{$data['date']} {$data['check_in']}", $site->tz());

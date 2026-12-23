@@ -31,7 +31,7 @@
                 </form>
                 @if ($view !== 'ignores' && ($counts->tous - $counts->candidats) > 0)
                     <form method="POST" action="{{ route('testimonies.triage.ignore-rest', $department) }}"
-                          onsubmit="return confirm('Ignorer les {{ $counts->tous - $counts->candidats }} messages non suggérés (Amen, salutations, annonces de réunion...) ? Ils resteront consultables dans « Ignorés ».')">
+                          data-confirm-title="Ignorer les {{ $counts->tous - $counts->candidats }} messages non suggérés ?" data-confirm="Amen, salutations, annonces de réunion… Ils resteront consultables dans « Ignorés »." data-confirm-button="Ignorer" data-confirm-tone="warning">
                         @csrf
                         <button class="btn-secondary">
                             Ignorer les {{ $counts->tous - $counts->candidats }} non suggérés

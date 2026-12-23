@@ -122,7 +122,7 @@ class RoleManagementTest extends TestCase
         $chef = User::factory()->create(['site_id' => $this->site->id, 'role' => 'chef']);
         $target = User::factory()->create(['site_id' => $this->site->id]);
 
-        $this->assertEqualsCanonicalizing(['assistant', 'chef', 'member', 'pastor', 'deacon'], array_keys($chef->assignableRoles()));
+        $this->assertEqualsCanonicalizing(['assistant', 'member', 'pastor', 'deacon'], array_keys($chef->assignableRoles()));
 
         $payload = ['first_name' => 'A', 'last_name' => 'B', 'email' => $target->email, 'gender' => 'M'];
         $this->actingAs($chef)->put(route('members.update', $target), $payload + ['role' => 'admin'])->assertSessionHasErrors('role');

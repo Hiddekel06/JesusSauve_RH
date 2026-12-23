@@ -24,7 +24,7 @@ class NotificationController extends Controller
             $item->update(['read_at' => now()]);
         }
 
-        return $message->url
+        return $message->url && Message::isInternalUrl($message->url)
             ? redirect()->to($message->url)
             : redirect()->to(route('notifications.index').'#message-'.$message->id);
     }

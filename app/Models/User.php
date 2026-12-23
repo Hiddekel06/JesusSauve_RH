@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['first_name', 'last_name', 'email', 'password', 'phone', 'gender', 'birth_date', 'site_id', 'role'])]
+#[Fillable(['first_name', 'last_name', 'email', 'password', 'phone', 'gender', 'birth_date', 'site_id', 'role', 'must_change_password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -82,9 +82,13 @@ class User extends Authenticatable
         return $this->departments()->pluck('departments.id');
     }
 
-    /** Membres du périmètre. */
+    /** Membres du périmètre (le super admin n'apparaît que pour un super admin). */
     public function limitUsers(Builder $query): Builder
     {
+        if (! $this->isSuperAdmin()) {
+            $query->where('users.role', '!=', Role::SUPER_ADMIN);
+        }
+
         return match ($this->accessScope()) {
             'church' => $query,
             'site' => $query->where('users.site_id', $this->site_id),
@@ -132,24 +136,25 @@ class User extends Authenticatable
     }
 
     /**
-     * Peut agir sur la fiche de $other : dans le périmètre, et rôle de $other pas « au-dessus »
-     * du sien (mêmes droits ou moins, périmètre égal ou plus petit). Le super admin peut tout.
+     * Peut agir sur la fiche de $other : dans le périmètre, et rôle de $other strictement en dessous du sien
+     * (jamais sur soi-même ni sur un collègue de même niveau). Le super admin peut tout.
      */
     public function canActOn(User $other): bool
     {
         if ($this->isSuperAdmin()) {
             return true;
         }
-        if ($other->isSuperAdmin() || ! $this->canReachUser($other)) {
+        if ($other->is($this) || $other->isSuperAdmin() || ! $this->roleModel || ! $this->canReachUser($other)) {
             return false;
         }
 
-        return ! $other->roleModel || ! $this->roleModel || $other->roleModel->isWithin($this->roleModel);
+        // Rôle supprimé ou inconnu : la fiche reste modifiable (son rôle est conservé tel quel).
+        return ! $other->roleModel || $other->roleModel->isBelow($this->roleModel);
     }
 
     /**
      * Rôles que cette personne peut attribuer ['slug' => 'Nom'] : aucun sans la permission,
-     * sinon ceux qui ne dépassent pas ses propres droits (jamais super admin, sauf pour le super admin).
+     * sinon ceux strictement en dessous des siens (ni le sien, ni super admin ; le super admin peut tout attribuer).
      */
     public function assignableRoles(): array
     {
@@ -158,7 +163,7 @@ class User extends Authenticatable
         }
 
         return Role::orderBy('name')->get()
-            ->filter(fn (Role $role) => $this->isSuperAdmin() || ($this->roleModel && $role->isWithin($this->roleModel)))
+            ->filter(fn (Role $role) => $this->isSuperAdmin() || ($this->roleModel && $role->isBelow($this->roleModel)))
             ->sortBy(fn (Role $role) => $role->slug === Role::DEFAULT ? 0 : 1)
             ->pluck('name', 'slug')
             ->all();
@@ -195,6 +200,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
 }

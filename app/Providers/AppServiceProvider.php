@@ -35,11 +35,17 @@ class AppServiceProvider extends ServiceProvider
         // Rôles et permissions : réservé au super admin.
         Gate::define('roles.manage', fn (User $user) => $user->isSuperAdmin());
 
+        // Journal d'activité : il couvre toute l'église, donc réservé aux rôles « toute l'église ».
+        Gate::define('audit.view', fn (User $user) => $user->hasPermission('audit.view') && $user->hasChurchScope());
+        \Illuminate\Support\Facades\Event::subscribe(\App\Services\Audit\AuthAuditSubscriber::class);
+
         // Module Pointage (permission du rôle + périmètre)
         Gate::define('attendance.team', fn (User $user) => AttendanceScope::canViewTeam($user));
         Gate::define('attendance.worker', fn (User $user, User $worker) => AttendanceScope::canViewTeam($user)
             && AttendanceScope::canSeeWorker($user, $worker));
+        // On ne corrige jamais ses propres pointages (sauf le super admin).
         Gate::define('attendance.correct', fn (User $user, User $worker) => $user->hasPermission('attendance.correct')
+            && ($user->isSuperAdmin() || ! $user->is($worker))
             && AttendanceScope::canSeeWorker($user, $worker));
         Gate::define('attendance.export', fn (User $user) => $user->hasPermission('attendance.export'));
         Gate::define('attendance.sites', fn (User $user) => $user->hasPermission('attendance.configure'));

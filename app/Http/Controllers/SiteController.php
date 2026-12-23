@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\Audit;
 use App\Models\Site;
 use App\Models\Country;
 use App\Models\DepartmentType;
@@ -42,22 +43,32 @@ class SiteController extends Controller
             $validated['logo_path'] = $request->file('logo')->store('sites-logos', 'public');
         }
 
-        Site::create($validated);
+        $site = Site::create($validated);
+        Audit::record('sites.created', $site, $site->name);
 
         return redirect()->route('sites.index')->with('status', 'site-created');
     }
 
     public function update(Request $request, Site $site)
     {
-        abort_unless(auth()->user()->canReachSite($site), 403);
+        // Modifier un site : périmètre « toute l'église », ou « son site » pour son propre site.
+        $user = auth()->user();
+        abort_unless(in_array($user->accessScope(), ['church', 'site'], true) && $user->canReachSite($site), 403);
 
         $validated = $this->validated($request);
+        // Seul un rôle « toute l'église » décide du siège.
+        if (! $user->hasChurchScope()) {
+            $validated['is_headquarters'] = $site->is_headquarters;
+        }
 
         if ($request->hasFile('logo')) {
             $validated['logo_path'] = $request->file('logo')->store('sites-logos', 'public');
         }
 
         $site->update($validated);
+        if ($changed = array_keys(\Illuminate\Support\Arr::except($site->getChanges(), ['updated_at']))) {
+            Audit::record('sites.updated', $site, $site->name, ['fields' => $changed]);
+        }
 
         return redirect()->route('sites.index')->with('status', 'site-updated');
     }

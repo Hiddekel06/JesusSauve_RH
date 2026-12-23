@@ -48,6 +48,13 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // L'église garde toujours au moins un super admin.
+        if ($user->isSuperAdmin() && \App\Models\User::where('role', \App\Models\Role::SUPER_ADMIN)->count() <= 1) {
+            return back()->withErrors(['password' => 'Vous êtes le seul super admin : donnez d\'abord ce rôle à quelqu\'un d\'autre.'], 'userDeletion');
+        }
+
+        \App\Services\Audit\Audit::record('account.deleted', null, $user->full_name.' a supprimé son compte', [], $user, $user->email);
+
         Auth::logout();
 
         $user->delete();

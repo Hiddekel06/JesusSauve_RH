@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Audit\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,7 @@ class RoleController extends Controller
         $data = $this->validated($request);
 
         $role = Role::create($data + ['slug' => $this->uniqueSlug($data['name'])]);
+        Audit::record('roles.created', $role, $role->name, ['scope' => $role->scope, 'permissions' => $role->permissions]);
 
         return redirect()->route('roles.edit', $role)->with('status', 'Rôle « '.$role->name.' » créé.');
     }
@@ -52,7 +54,16 @@ class RoleController extends Controller
         // Le super admin garde toujours tous les droits : son rôle n'est pas modifiable.
         abort_if($role->isSuperAdmin(), 403);
 
+        $before = ['scope' => $role->scope, 'permissions' => $role->permissions ?? []];
         $role->update($this->validated($request, $role));
+
+        $added = array_values(array_diff($role->permissions ?? [], $before['permissions']));
+        $removed = array_values(array_diff($before['permissions'], $role->permissions ?? []));
+        Audit::record('roles.updated', $role, $role->name, array_filter([
+            'added' => $added,
+            'removed' => $removed,
+            'scope' => $role->scope !== $before['scope'] ? [$before['scope'], $role->scope] : null,
+        ]));
 
         return redirect()->route('roles.edit', $role)->with('status', 'Rôle « '.$role->name.' » enregistré.');
     }
@@ -71,6 +82,7 @@ class RoleController extends Controller
         }
 
         $role->delete();
+        Audit::record('roles.deleted', null, $role->name, array_filter(['members_moved' => $count, 'replacement' => $request->input('replacement')]));
 
         return redirect()->route('roles.index')->with('status', 'Rôle « '.$role->name.' » supprimé.');
     }

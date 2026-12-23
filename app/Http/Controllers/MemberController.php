@@ -9,8 +9,10 @@ use App\Models\Department;
 use App\Exports\MembersExport;
 use App\Exports\MembersImportTemplate;
 use App\Imports\MembersImport;
+use App\Services\Audit\Audit;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
@@ -78,16 +80,19 @@ class MemberController extends Controller
 
         $validated = $request->validate($rules);
 
-        User::create([
+        $member = User::create([
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'],
             'email' => $validated['email'],
-            'phone' => $validated['phone'],
+            'phone' => $validated['phone'] ?? null,
             'gender' => $validated['gender'],
             'role' => $validated['role'] ?? Role::DEFAULT,
             'password' => Hash::make($validated['password']),
+            'must_change_password' => true,
             'site_id' => $user->hasChurchScope() ? $validated['site_id'] : $user->site_id,
         ]);
+
+        Audit::record('members.created', $member, $member->full_name.' ('.$member->email.')', ['role' => $member->role]);
 
         return redirect()->route('members.index')->with('status', 'member-created');
     }
@@ -129,9 +134,10 @@ class MemberController extends Controller
             'gender' => ['required', 'in:M,F'],
         ];
 
-        // Sans « changer le rôle », le rôle ne bouge pas ; sinon seulement parmi les rôles autorisés.
+        // Sans « changer le rôle », le rôle ne bouge pas ; sinon seulement parmi les rôles autorisés
+        // (le rôle actuel reste accepté, même s'il ne fait pas partie de la liste, pour ne jamais le changer par erreur).
         if ($assignable) {
-            $rules['role'] = ['required', Rule::in(array_keys($assignable))];
+            $rules['role'] = ['required', Rule::in(array_unique([...array_keys($assignable), $member->role]))];
         }
 
         if ($user->hasChurchScope()) {
@@ -140,13 +146,34 @@ class MemberController extends Controller
 
         $validated = $request->validate($rules);
 
+        // L'église garde toujours au moins un super admin.
+        if ($member->isSuperAdmin() && ($validated['role'] ?? Role::SUPER_ADMIN) !== Role::SUPER_ADMIN
+            && User::where('role', Role::SUPER_ADMIN)->count() <= 1) {
+            return back()->withInput()->withErrors(['role' => 'C\'est le seul super admin : donnez d\'abord ce rôle à quelqu\'un d\'autre.']);
+        }
+
+        $oldRole = $member->role;
         $member->update($validated);
+        $changed = array_keys(\Illuminate\Support\Arr::except($member->getChanges(), ['updated_at', 'role']));
 
         // Départements : seuls ceux que l'utilisateur gère changent, les autres sont conservés.
         $editable = $this->manageableDepartmentIds($user, $member);
         $requested = collect($request->input('departments', []))->map(fn ($id) => (int) $id)->intersect($editable);
         $kept = $member->departments()->pluck('departments.id')->diff($editable);
-        $member->departments()->sync($kept->merge($requested)->unique()->values()->all());
+        $sync = $member->departments()->sync($kept->merge($requested)->unique()->values()->all());
+        if ($sync['attached'] || $sync['detached']) {
+            $changed[] = 'departments';
+        }
+
+        if ($member->role !== $oldRole) {
+            $names = Role::whereIn('slug', [$oldRole, $member->role])->pluck('name', 'slug');
+            Audit::record('members.role_changed', $member,
+                $member->full_name.' : '.($names[$oldRole] ?? $oldRole).' → '.($names[$member->role] ?? $member->role),
+                ['from' => $oldRole, 'to' => $member->role]);
+        }
+        if ($changed) {
+            Audit::record('members.updated', $member, $member->full_name, ['fields' => $changed]);
+        }
 
         return redirect()->route('members.show', $member)->with('status', 'member-updated');
     }
@@ -155,6 +182,8 @@ class MemberController extends Controller
     {
         $filters = $request->only(['search', 'site_id', 'role']);
         $user = auth()->user();
+
+        Audit::record('members.exported', null, 'Fichier Excel des membres', ['filters' => array_filter($filters)]);
 
         return Excel::download(new MembersExport($filters, $user), 'membres_jesus_sauve.xlsx');
     }
@@ -195,8 +224,29 @@ class MemberController extends Controller
             return redirect()->route('members.index')->with('error', 'Aucune donnée à importer.');
         }
 
-        foreach ($data as $row) {
-            if ($row['site_id']) {
+        // Mot de passe provisoire commun, à changer par chacun à sa première connexion.
+        // (l'aperçu est une page de résultat POST : en cas d'erreur, on le réaffiche au lieu de « revenir en arrière »).
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'password' => ['required', Rules\Password::defaults()],
+        ], [], ['password' => 'mot de passe provisoire']);
+        if ($validator->fails()) {
+            return view('members.import_preview', ['data' => $data])->withErrors($validator);
+        }
+        $validated = $validator->validated();
+        $password = Hash::make($validated['password']);
+        $importer = auth()->user();
+
+        // Tout ou rien : une erreur au milieu du fichier n'en laisse pas la moitié importée.
+        $imported = DB::transaction(function () use ($data, $password, $importer) {
+            $count = 0;
+            foreach ($data as $row) {
+                if (($row['status'] ?? null) !== 'ready' || ! $row['site_id']) {
+                    continue;
+                }
+                // Adresse prise entre l'aperçu et la confirmation : ligne ignorée.
+                if ($row['email'] && User::where('email', $row['email'])->exists()) {
+                    continue;
+                }
                 User::create([
                     'first_name' => $row['first_name'],
                     'last_name' => $row['last_name'],
@@ -204,14 +254,20 @@ class MemberController extends Controller
                     'phone' => $row['phone'],
                     'gender' => $row['gender'] ?? 'M',
                     // Hors périmètre « toute l'église », les membres importés restent sur le site de l'importateur.
-                    'site_id' => auth()->user()->hasChurchScope() ? $row['site_id'] : auth()->user()->site_id,
+                    'site_id' => $importer->hasChurchScope() ? $row['site_id'] : $importer->site_id,
                     'role' => Role::DEFAULT,
-                    'password' => Hash::make('password'),
+                    'password' => $password,
+                    'must_change_password' => true,
                 ]);
+                $count++;
             }
-        }
+
+            return $count;
+        });
 
         session()->forget('import_data');
+
+        Audit::record('members.imported', null, $imported.' membre(s) importé(s)', ['count' => $imported]);
 
         return redirect()->route('members.index')->with('status', 'members-imported');
     }

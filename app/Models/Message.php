@@ -9,6 +9,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Message envoyé à un groupe de personnes (notification push, et SMS / email si demandés). */
 class Message extends Model
 {
+    /** Lien interne uniquement (« /pta » ou une adresse de l'application) : jamais vers un autre site. */
+    public static function isInternalUrl(?string $url): bool
+    {
+        if ($url === null || $url === '') {
+            return true;
+        }
+        if (str_starts_with($url, '/')) {
+            return ! str_starts_with($url, '//') && ! str_contains($url, '\\');
+        }
+        $host = parse_url($url, PHP_URL_HOST);
+        $allowed = array_filter([parse_url((string) config('app.url'), PHP_URL_HOST), request()?->getHost()]);
+
+        return in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true) && $host && in_array(strtolower($host), array_map('strtolower', $allowed), true);
+    }
+
     public const SOURCES = [
         'manual' => 'Message',
         'pta_new' => 'Nouvelle activité',

@@ -100,10 +100,15 @@
                             <label class="label" for="m-role">Rôle</label>
                             @if($assignableRoles)
                                 <select id="m-role" name="role" required class="input">
+                                    @unless(array_key_exists($member->role, $assignableRoles))
+                                        {{-- Rôle actuel hors de la liste : conservé tel quel tant qu'on n'en choisit pas un autre --}}
+                                        <option value="{{ $member->role }}" selected>{{ $member->roleLabel() }} (actuel)</option>
+                                    @endunless
                                     @foreach($assignableRoles as $value => $label)
-                                        <option value="{{ $value }}" @selected($member->role === $value)>{{ $label }}</option>
+                                        <option value="{{ $value }}" @selected(old('role', $member->role) === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
+                                @error('role')<p class="error">{{ $message }}</p>@enderror
                             @else
                                 <p class="input bg-gray-50 text-gray-600">{{ $member->roleLabel() }}</p>
                                 <p class="hint">Votre rôle ne permet pas de changer celui-ci.</p>

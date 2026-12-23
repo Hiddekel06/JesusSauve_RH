@@ -26,3 +26,6 @@ Artisan::command('communication:rappels {--force : Envoyer maintenant, quelle qu
 })->purpose('Envoie les rappels des activités du lendemain');
 
 Illuminate\Support\Facades\Schedule::command('communication:rappels')->hourly();
+
+// Journal d'activité : purge des lignes plus anciennes que la durée de conservation (config/audit.php).
+Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [App\Models\AuditLog::class]])->dailyAt('03:00');

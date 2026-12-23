@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\SiteController;
@@ -48,6 +49,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{role}', [RoleController::class, 'edit'])->name('edit');
         Route::put('/{role}', [RoleController::class, 'update'])->name('update');
         Route::delete('/{role}', [RoleController::class, 'destroy'])->name('destroy');
+    });
+
+    // Journal d'activité (connexions, refus, actions sensibles).
+    Route::middleware('can:audit.view')->group(function () {
+        Route::get('/journal', [AuditController::class, 'index'])->name('audit.index');
+        Route::get('/journal/export', [AuditController::class, 'export'])->name('audit.export');
     });
 
     // Module Intercession

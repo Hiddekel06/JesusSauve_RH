@@ -44,9 +44,9 @@
                         @endif
                     </div>
                     <div>
-                        <label class="label">Mot de passe par défaut</label>
-                        <input type="password" name="password" required value="password" class="input">
-                        <p class="hint">À changer par le membre après sa première connexion.</p>
+                        <label class="label">Mot de passe provisoire</label>
+                        <input type="text" name="password" required minlength="8" autocomplete="off" class="input" placeholder="Au moins 8 caractères">
+                        <p class="hint">Communiquez-le au membre : il devra choisir le sien à sa première connexion.</p>
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-6 py-4">

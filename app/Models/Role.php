@@ -70,6 +70,12 @@ class Role extends Model
     }
 
     /** Rôle « au-dessus » d'aucun autre : ses droits sont inclus dans ceux de $other, périmètre compris. */
+    /** Strictement en dessous : compris dans $other sans lui être équivalent (un « collègue » n'est pas en dessous). */
+    public function isBelow(Role $other): bool
+    {
+        return $this->isWithin($other) && ! $other->isWithin($this);
+    }
+
     public function isWithin(Role $other): bool
     {
         if ($other->isSuperAdmin()) {

@@ -103,7 +103,7 @@
                             </div>
                             <div class="flex items-center gap-1">
                                 <button type="button" @click="edit = true" class="btn-ghost btn-sm">Modifier</button>
-                                <form method="POST" action="{{ route('testimonies.categories.destroy', [$department, $category]) }}" onsubmit="return confirm('Supprimer « {{ $category->name }} » ? Les {{ $category->testimonies_count }} témoignage(s) concernés passeront en « Sans catégorie ».')">
+                                <form method="POST" action="{{ route('testimonies.categories.destroy', [$department, $category]) }}" data-confirm-title="Supprimer « {{ $category->name }} » ?" data-confirm="Les {{ $category->testimonies_count }} témoignage(s) concernés passeront en « Sans catégorie »." data-confirm-button="Supprimer">
                                     @csrf @method('DELETE')
                                     <button class="btn-ghost btn-sm text-red-600 hover:bg-red-50 hover:text-red-700">Supprimer</button>
                                 </form>

@@ -21,7 +21,7 @@
                         <button form="del-{{ $category->id }}" class="btn-ghost btn-sm text-red-600 hover:bg-red-50">Supprimer</button>
                     </form>
                     <form id="del-{{ $category->id }}" method="POST" action="{{ route('pta.categories.destroy', $category) }}" class="hidden"
-                          onsubmit="return confirm('Supprimer la catégorie « {{ $category->name }} » ? Ses activités seront conservées, sans catégorie.')">
+                          data-confirm-title="Supprimer la catégorie « {{ $category->name }} » ?" data-confirm="Ses activités seront conservées, sans catégorie." data-confirm-button="Supprimer">
                         @csrf @method('DELETE')
                     </form>
                 @endforeach

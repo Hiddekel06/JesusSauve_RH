@@ -298,10 +298,19 @@
                     const single = unicode ? 70 : 160, multi = unicode ? 67 : 153;
                     return text.length <= single ? 1 : Math.ceil(text.length / multi);
                 },
-                confirmSend(e) {
-                    if (!this.channels.includes('sms')) return;
+                smsConfirmed: false,
+                async confirmSend(e) {
+                    if (!this.channels.includes('sms') || this.smsConfirmed) return;
+                    e.preventDefault();
                     const total = (this.counts.phone ?? 0) * this.smsSegments();
-                    if (!confirm(`Cet envoi va consommer environ ${total} SMS. Continuer ?`)) e.preventDefault();
+                    const ok = await window.confirmDialog({
+                        title: 'Envoyer les SMS ?',
+                        message: `Cet envoi va consommer environ ${total} SMS.`,
+                        button: 'Envoyer', tone: 'warning',
+                    });
+                    if (!ok) return;
+                    this.smsConfirmed = true;
+                    e.target.requestSubmit();
                 },
             };
         }
