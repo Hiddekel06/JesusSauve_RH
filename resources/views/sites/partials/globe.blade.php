@@ -1,11 +1,54 @@
 {{-- Globe 3D : où l'église est implantée. Au chargement, des particules venues des bords forment la Terre, puis le globe bleu apparaît. --}}
 @php
-    $globeSites = $sites->filter->isLocated()->map(fn ($s) => [
+    $located = $sites->filter->isLocated();
+
+    // Quelques visages par site (initiales), pour montrer des personnes plutôt que des points.
+    $faces = \App\Models\User::whereIn('site_id', $located->pluck('id'))
+        ->orderBy('first_name')->get(['id', 'site_id', 'first_name', 'last_name'])
+        ->groupBy('site_id')
+        ->map(fn ($users) => $users->take(5)->map(fn ($u) => [
+            'i' => mb_strtoupper(mb_substr($u->first_name ?? '', 0, 1).mb_substr($u->last_name ?? '', 0, 1)),
+            'c' => $u->id % 6,
+        ])->values());
+
+    // Fuseau du site ; à défaut, celui du pays le plus proche de sa position (pour l'heure locale).
+    $timezoneOf = function ($site) {
+        if ($site->timezone) return $site->timezone;
+        $code = $site->country->code ?? null;
+        $best = null; $bestDistance = INF;
+        foreach ($code ? (\DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, $code) ?: []) : [] as $id) {
+            $loc = (new \DateTimeZone($id))->getLocation();
+            $d = ($loc['latitude'] - $site->latitude) ** 2 + ($loc['longitude'] - $site->longitude) ** 2;
+            if ($d < $bestDistance) { $best = $id; $bestDistance = $d; }
+        }
+        return $best;
+    };
+
+    // Ville affichée : tirée du nom (« Jésus Sauve Montréal »), sinon de l'adresse, sinon du fuseau (Africa/Dakar → Dakar).
+    $cityOf = function ($site, $tz) {
+        if (\Illuminate\Support\Str::startsWith($site->name, ['Jésus Sauve ', 'Jesus Sauve '])) {
+            return trim(\Illuminate\Support\Str::after($site->name, 'Sauve '));
+        }
+        $fromAddress = trim(collect(explode(',', (string) $site->address))->last());
+        if ($fromAddress !== '') return $fromAddress;
+        if ($tz) return str_replace('_', ' ', \Illuminate\Support\Str::afterLast($tz, '/'));
+        return $site->country->name ?? $site->name;
+    };
+
+    $globeSites = $located->map(fn ($s) => [
+        'id' => $s->id,
         'name' => $s->name,
+        'city' => $cityOf($s, $timezoneOf($s)),
         'lat' => $s->latitude,
         'lng' => $s->longitude,
         'country' => $s->country->name ?? null,
+        'flag' => $s->country?->code ? strtolower($s->country->code) : null,
         'hq' => $s->is_headquarters,
+        'members' => $s->users_count ?? 0,
+        'departments' => $s->departments_count ?? 0,
+        'logo' => $s->logo_path ? asset('storage/'.$s->logo_path) : null,
+        'tz' => $timezoneOf($s),
+        'faces' => $faces[$s->id] ?? [],
         'url' => route('sites.show', $s),
     ])->values();
     $unplaced = $sites->count() - $globeSites->count();
@@ -24,9 +67,13 @@
 
         {{-- Titre --}}
         <div class="pointer-events-none absolute left-6 top-6 sm:left-8 sm:top-8">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#1d5fa8]">Nos implantations</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#1d5fa8]">Notre famille dans le monde</p>
             <p class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                {{ $stats['countries'] }} pays · {{ $stats['sites'] }} {{ $stats['sites'] > 1 ? 'sites' : 'site' }}
+                Une même famille, {{ $stats['countries'] }} {{ $stats['countries'] > 1 ? 'pays' : 'pays' }}
+            </p>
+            <p class="mt-1 text-sm text-[#2a2d36]/65">
+                <strong class="font-semibold text-[#2a2d36]">{{ $stats['members'] }}</strong> {{ $stats['members'] > 1 ? 'frères et sœurs' : 'membre' }}
+                réunis dans {{ $stats['sites'] }} {{ $stats['sites'] > 1 ? 'sites' : 'site' }}
             </p>
             @if($unplaced > 0)
                 <p class="mt-1 text-xs text-[#2a2d36]/50">{{ $unplaced }} {{ $unplaced > 1 ? 'sites ne sont' : 'site n\'est' }} pas encore {{ $unplaced > 1 ? 'placés' : 'placé' }} sur la carte.</p>
@@ -41,15 +88,57 @@
                     <button type="button" @click="focusSite({{ $i }})"
                             :class="active === {{ $i }} ? 'bg-white ring-[#1d5fa8]/50 shadow-md' : 'bg-white/70 ring-black/5 hover:bg-white'"
                             class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left shadow-sm ring-1 backdrop-blur transition">
-                        <span class="h-2 w-2 shrink-0 rounded-full {{ $gs['hq'] ? 'bg-[#f0b429] shadow-[0_0_10px_rgba(240,180,41,.8)]' : 'bg-[#1d5fa8]' }}"></span>
+                        @if($gs['flag'])
+                            <img src="https://flagcdn.com/w40/{{ $gs['flag'] }}.png" alt="" class="h-6 w-6 shrink-0 rounded-full object-cover ring-2 {{ $gs['hq'] ? 'ring-[#f0b429]' : 'ring-white' }}">
+                        @else
+                            <span class="h-2 w-2 shrink-0 rounded-full {{ $gs['hq'] ? 'bg-[#f0b429]' : 'bg-[#1d5fa8]' }}"></span>
+                        @endif
                         <span class="min-w-0">
                             <span class="block truncate text-sm font-medium">{{ $gs['name'] }}</span>
-                            <span class="block truncate text-[11px] text-[#2a2d36]/50">{{ $gs['country'] ?? '' }}{{ $gs['hq'] ? ' · Siège' : '' }}</span>
+                            <span class="block truncate text-[11px] text-[#2a2d36]/50">{{ $gs['members'] ? $gs['members'].' '.($gs['members'] > 1 ? 'membres' : 'membre') : 'Site en lancement' }}{{ $gs['hq'] ? ' · Siège' : '' }}</span>
                         </span>
                     </button>
                 @endforeach
             </div>
         @endif
+
+        {{-- Fiche du site mis en avant : l'heure qu'il est chez eux, leurs visages --}}
+        <template x-if="card">
+            <div x-transition.opacity.duration.500ms
+                 class="absolute bottom-8 left-8 z-10 hidden w-full max-w-xs rounded-2xl bg-white/95 p-4 shadow-xl ring-1 ring-black/5 backdrop-blur lg:block">
+                <div class="flex items-center gap-3">
+                    <template x-if="card.logo"><img :src="card.logo" alt="" class="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-black/5"></template>
+                    <template x-if="!card.logo"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1d5fa8]/10 text-lg font-semibold text-[#1d5fa8]" x-text="card.city.charAt(0)"></span></template>
+                    <div class="min-w-0">
+                        <p class="truncate font-semibold text-gray-900" x-text="card.name"></p>
+                        <p class="flex items-center gap-1.5 text-xs text-gray-500">
+                            <template x-if="card.flag"><img :src="`https://flagcdn.com/w40/${card.flag}.png`" alt="" class="h-3 w-4 rounded-sm object-cover"></template>
+                            <span x-text="card.country"></span><span x-show="card.hq" class="font-medium text-[#b7860b]">· Siège</span>
+                        </p>
+                    </div>
+                </div>
+                <p x-show="localTime(card)" class="mt-3 text-sm text-gray-700">
+                    <span x-text="greeting(card)"></span> <span class="text-gray-400">·</span>
+                    il est <strong class="font-semibold" x-text="localTime(card)"></strong> à <span x-text="card.city"></span>
+                </p>
+                <div class="mt-3 flex items-center gap-3">
+                    <div class="flex -space-x-2" x-show="card.faces.length">
+                        <template x-for="f in card.faces" :key="f.i + f.c">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-semibold text-white ring-2 ring-white" :class="faceColor(f.c)" x-text="f.i"></span>
+                        </template>
+                    </div>
+                    <p class="text-xs text-gray-600">
+                        <template x-if="card.members"><span><strong class="font-semibold text-gray-900" x-text="card.members"></strong> <span x-text="card.members > 1 ? 'membres' : 'membre'"></span></span></template>
+                        <template x-if="!card.members"><span>Une famille qui se forme</span></template>
+                        <template x-if="card.departments"><span> · <span x-text="card.departments"></span> <span x-text="card.departments > 1 ? 'départements' : 'département'"></span></span></template>
+                    </p>
+                </div>
+                <a :href="card.url" class="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-[#1d5fa8] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#174e8c]">
+                    Rendre visite à ce site
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+                </a>
+            </div>
+        </template>
 
         <p x-show="!ready && !failed && started && !forming" class="absolute inset-0 flex items-center justify-center text-xs text-[#2a2d36]/40">Chargement de la carte…</p>
         <p x-show="failed" x-cloak class="absolute inset-0 flex items-center justify-center px-8 text-center text-xs text-[#2a2d36]/50">La carte n'a pas pu s'afficher sur cet appareil.</p>
@@ -63,7 +152,7 @@
     <script>
         function sitesGlobe(sites) {
             return {
-                sites, ready: false, failed: false, started: false, forming: false, formed: false, globe: null, labels: [], active: null,
+                sites, ready: false, failed: false, started: false, forming: false, formed: false, globe: null, labels: [], active: null, card: null, tourIndex: -1,
                 // Le globe ne se dessine qu'une fois visible (ouverture de l'onglet « La carte »).
                 watchVisible() {
                     const io = new IntersectionObserver((entries) => {
@@ -71,15 +160,54 @@
                     });
                     io.observe(this.$refs.globe);
                 },
-                focusSite(i) {
+                // Met un site en avant : le globe tourne vers lui et sa fiche s'affiche.
+                focusSite(i, fromUser = true) {
                     const s = this.sites[i];
                     if (!this.globe || !s) return;
                     this.active = i;
-                    this.globe.controls().autoRotate = false;
+                    this.card = s;
+                    const controls = this.globe.controls();
+                    controls.autoRotate = false;
                     clearTimeout(this._resume);
-                    this.globe.pointOfView({ lat: s.lat, lng: s.lng, altitude: 0.9 }, 1800);
-                    this._resume = setTimeout(() => { this.globe.controls().autoRotate = true; this.active = null; }, 9000);
+                    this.globe.pointOfView({ lat: s.lat - 6, lng: s.lng, altitude: fromUser ? 1.8 : this.baseAltitude }, fromUser ? 1800 : 2600);
+                    if (fromUser) {
+                        this.pauseTour();
+                        this._resume = setTimeout(() => { controls.autoRotate = true; this.active = null; this.card = null; }, 15000);
+                    }
                 },
+                // Petit tour du monde : toutes les 7 secondes, le globe va saluer un autre site.
+                startTour() {
+                    if (this.sites.length < 2) return;
+                    clearInterval(this._tour);
+                    const next = () => {
+                        if (document.hidden) return;
+                        this.tourIndex = (this.tourIndex + 1) % this.sites.length;
+                        this.focusSite(this.tourIndex, false);
+                    };
+                    next();
+                    this._tour = setInterval(next, 7000);
+                },
+                pauseTour() {
+                    clearInterval(this._tour);
+                    clearTimeout(this._tourResume);
+                    this._tourResume = setTimeout(() => this.startTour(), 20000);
+                },
+                localTime(s) {
+                    if (!s?.tz) return '';
+                    try { return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: s.tz }).format(new Date()).replace(':', ' h '); }
+                    catch (e) { return ''; }
+                },
+                greeting(s) {
+                    try {
+                        const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: s.tz }).formatToParts(new Date());
+                        const h = Number(parts.find((p) => p.type === 'hour').value);
+                        if (h < 5 || h >= 22) return 'Bonne nuit';
+                        if (h < 12) return 'Bonjour';
+                        if (h < 18) return 'Bon après-midi';
+                        return 'Bonsoir';
+                    } catch (e) { return 'Bonjour'; }
+                },
+                faceColor(c) { return ['bg-[#1d5fa8]', 'bg-[#e07a5f]', 'bg-[#3d9970]', 'bg-[#b7860b]', 'bg-[#7b5ea7]', 'bg-[#2a9d8f]'][c % 6]; },
                 async start() {
                     if (typeof Globe === 'undefined') { this.failed = true; return; }
                     const el = this.$refs.globe;
@@ -95,7 +223,7 @@
 
                     // Vue de départ : le siège, sinon le premier site, sinon l'Afrique de l'Ouest.
                     const focus = this.sites.find((s) => s.hq) || this.sites[0] || { lat: 14.7, lng: -17.4 };
-                    const altitude = el.clientWidth < 640 ? 3 : 2.05;
+                    const altitude = this.baseAltitude = el.clientWidth < 640 ? 3 : 2.05;
 
                     let globe;
                     try {
@@ -131,7 +259,7 @@
                     controls.autoRotateSpeed = 0.45;
                     controls.minDistance = 160;
                     controls.maxDistance = 420;
-                    controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(this._resume); });
+                    controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(this._resume); this.pauseTour(); });
                     controls.addEventListener('end', () => { this._resume = setTimeout(() => controls.autoRotate = true, 6000); });
                     controls.addEventListener('change', () => this.updateLabels());
                     new ResizeObserver(() => globe.width(el.clientWidth).height(el.clientHeight)).observe(el);
@@ -242,6 +370,17 @@
                             .ringColor(() => (t) => `rgba(240, 180, 41, ${1 - t})`)
                             .ringMaxRadius(4).ringPropagationSpeed(2.2).ringRepeatPeriod(1300)
                             .ringAltitude(0.008);
+                        // Des liens partent de la Maison Mère vers chaque site : la famille envoyée.
+                        const home = this.sites.find((s) => s.hq);
+                        if (home) {
+                            globe.arcsData(this.sites.filter((s) => !s.hq))
+                                .arcStartLat(() => home.lat).arcStartLng(() => home.lng)
+                                .arcEndLat('lat').arcEndLng('lng')
+                                .arcColor(() => ['rgba(240, 180, 41, 0.95)', 'rgba(255, 255, 255, 0.85)'])
+                                .arcStroke(0.5).arcAltitudeAutoScale(0.38)
+                                .arcDashLength(0.4).arcDashGap(0.9).arcDashInitialGap(() => Math.random())
+                                .arcDashAnimateTime(3200).arcsTransitionDuration(1500);
+                        }
                         this.markClusters();
                         globe.htmlElementsData(this.sites)
                             .htmlLat('lat').htmlLng('lng').htmlAltitude(0.014)
@@ -249,6 +388,7 @@
                         setTimeout(() => this.updateLabels(), 50);
                         this.ready = true;
                     }, 900);
+                    setTimeout(() => this.startTour(), 4000);
                     setTimeout(() => {
                         const controls = globe.controls();
                         controls.enableRotate = true;
@@ -257,23 +397,25 @@
                     }, 1800);
                 },
                 // Étiquette d'un site sur le globe : un point lumineux et son nom ; un clic rapproche la caméra.
+                // Repère d'un site : une pastille avec son logo (ou son initiale), dont la taille suit le nombre de membres.
                 label(s) {
                     const el = document.createElement('button');
                     el.type = 'button';
                     el.className = 'globe-label';
-                    el.innerHTML = `<span class="globe-dot${s.hq ? ' is-hq' : ''}"></span><span class="globe-name${s.grouped ? ' is-grouped' : ''}"></span>`;
+                    const size = Math.round(26 + Math.min(18, Math.sqrt(s.members || 0) * 3));
+                    const avatar = document.createElement('span');
+                    avatar.className = 'globe-avatar' + (s.hq ? ' is-hq' : '');
+                    avatar.style.width = avatar.style.height = size + 'px';
+                    if (s.logo) { const img = document.createElement('img'); img.src = s.logo; img.alt = ''; avatar.appendChild(img); }
+                    else avatar.textContent = (s.city || s.name).charAt(0).toUpperCase();
+                    if (s.members) { const b = document.createElement('span'); b.className = 'globe-count'; b.textContent = s.members; avatar.appendChild(b); }
+                    const name = document.createElement('span');
+                    name.className = 'globe-name' + (s.grouped ? ' is-grouped' : '');
+                    name.textContent = s.name;
+                    el.append(avatar, name);
                     el.title = s.name;
-                    el.querySelector('.globe-name').textContent = s.name;
                     el.style.pointerEvents = 'auto';
-                    el.addEventListener('click', () => {
-                        const current = this.globe.pointOfView();
-                        if (Math.abs(current.lat - s.lat) < 1 && Math.abs(current.lng - s.lng) < 1 && current.altitude < 0.8) {
-                            window.location = s.url;
-                            return;
-                        }
-                        this.globe.controls().autoRotate = false;
-                        this.globe.pointOfView({ lat: s.lat, lng: s.lng, altitude: 0.6 }, 1600);
-                    });
+                    el.addEventListener('click', () => this.focusSite(this.sites.indexOf(s)));
                     el._site = s;
                     this.labels.push(el);
                     return el;
@@ -333,7 +475,15 @@
             background: radial-gradient(circle, rgba(90, 160, 235, 0) 62%, rgba(90, 160, 235, .35) 70%, rgba(90, 160, 235, 0) 74%); }
         .globe-wave.is-on { animation: globe-wave 1.8s ease-out; }
         @keyframes globe-wave { 0% { opacity: .9; transform: translate(-50%, -50%) scale(.75); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); } }
-        .globe-label { display: flex; align-items: center; gap: 6px; transform: translate(-7px, -50%); transition: opacity .3s; cursor: pointer; background: none; border: 0; padding: 0; }
+        .globe-avatar { position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 9999px; background: #fff; color: #1d5fa8; font: 700 12px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+            box-shadow: 0 0 0 2.5px #fff, 0 0 0 4px rgba(29, 95, 168, .35), 0 4px 12px rgba(15, 45, 82, .3); transition: transform .25s; }
+        .globe-avatar img { width: 100%; height: 100%; border-radius: 9999px; object-fit: cover; }
+        .globe-avatar.is-hq { box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px #f0b429, 0 0 18px rgba(240, 180, 41, .7); }
+        .globe-label:hover .globe-avatar { transform: scale(1.12); }
+        .globe-count { position: absolute; right: -6px; bottom: -4px; min-width: 18px; padding: 2px 4px; border-radius: 9999px; background: #1d5fa8; color: #fff; font: 700 9.5px/1 Inter, ui-sans-serif, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
+        .globe-avatar.is-hq .globe-count { background: #b7860b; }
+        .globe-name { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
+        .globe-label { position: relative; display: flex; align-items: center; transform: translate(-50%, -50%); transition: opacity .3s; cursor: pointer; background: none; border: 0; padding: 0; }
         .globe-dot { width: 10px; height: 10px; border-radius: 9999px; background: #0f2d52; box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 1px 4px rgba(0, 0, 0, .25); flex-shrink: 0; }
         .globe-dot.is-hq { background: #f0b429; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 0 14px rgba(240, 180, 41, .9); }
         .globe-name { font: 600 11px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; color: #2a2d36; white-space: nowrap; padding: 3px 8px; border-radius: 9999px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(15, 45, 82, .12); box-shadow: 0 2px 8px rgba(15, 45, 82, .15); }
