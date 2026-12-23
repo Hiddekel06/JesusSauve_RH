@@ -55,6 +55,17 @@ class PtaActivity extends Model
         return $this->hasMany(PtaOccurrence::class);
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(PtaAttachment::class)->orderBy('id');
+    }
+
+    /** Suppression : les fichiers joints partent avec l'activité. */
+    protected static function booted(): void
+    {
+        static::deleting(fn (PtaActivity $activity) => $activity->attachments->each->delete());
+    }
+
     public function isRecurring(): bool
     {
         return $this->recurrence !== null;

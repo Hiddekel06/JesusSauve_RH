@@ -95,6 +95,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/activites/{activity}/deplacer', [Pta\CalendarController::class, 'move'])->name('move');
         Route::patch('/activites/{activity}/statut', [Pta\CalendarController::class, 'status'])->name('status');
         Route::patch('/statuts', [Pta\CalendarController::class, 'bulkStatus'])->middleware('permission:pta.manage')->name('status.bulk');
+        Route::post('/activites/{activity}/pieces-jointes', [Pta\AttachmentController::class, 'store'])->name('attachments.store');
+        Route::get('/pieces-jointes/{attachment}', [Pta\AttachmentController::class, 'show'])->name('attachments.show');
+        Route::delete('/pieces-jointes/{attachment}', [Pta\AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
         Route::middleware('permission:pta.categories')->group(function () {
             Route::get('/categories', [Pta\CategoryController::class, 'index'])->name('categories.index');

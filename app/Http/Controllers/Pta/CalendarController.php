@@ -59,7 +59,7 @@ class CalendarController extends Controller
                 ->where(fn ($s) => $s->whereNull('recurrence')->where('end_date', '>=', $from->toDateString()))
                 ->orWhere(fn ($r) => $r->whereNotNull('recurrence')->where(fn ($u) => $u
                     ->whereNull('recurrence_until')->orWhere('recurrence_until', '>=', $from->subDays(62)->toDateString()))))
-            ->with(['category', 'site:id,name', 'department.site:id,name', 'responsible:id,first_name,last_name', 'occurrences'])
+            ->with(['category', 'site:id,name', 'department.site:id,name', 'responsible:id,first_name,last_name', 'occurrences', 'attachments'])
             ->get();
 
         $today = CarbonImmutable::now(config('attendance.default_timezone'))->startOfDay();
@@ -367,6 +367,7 @@ class CalendarController extends Controller
             'location' => $a->location,
             'responsible' => $a->responsible?->full_name,
             'description' => $a->description,
+            'attachments' => $a->attachments->map->toDetails()->values(),
             'time' => $allDay ? null : substr($a->start_time, 0, 5).($a->end_time ? ' – '.substr($a->end_time, 0, 5) : ''),
             'form' => $canManage ? [
                 'title' => $a->title, 'description' => $a->description, 'pta_category_id' => $a->pta_category_id,

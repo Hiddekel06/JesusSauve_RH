@@ -4,6 +4,10 @@
         'eventsUrl' => route('pta.events'),
         'baseUrl' => url('pta/activites'),
         'storeUrl' => route('pta.store'),
+        'attachmentsUrl' => url('pta/pieces-jointes'),
+        'maxFiles' => \App\Models\PtaAttachment::MAX_FILES,
+        'maxFileKb' => \App\Models\PtaAttachment::MAX_KB,
+        'fileTypes' => \App\Models\PtaAttachment::EXTENSIONS,
         'canCreate' => $canCreate,
         'levels' => $targets['levels'],
         'sites' => $targets['sites']->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values(),
@@ -194,6 +198,33 @@
                                 <p class="whitespace-pre-line text-gray-700" x-text="detail.description"></p>
                             </div>
 
+                            {{-- Pièces jointes --}}
+                            <div x-show="detail.attachments?.length">
+                                <p class="section-title mb-2">Pièces jointes <span class="normal-case tracking-normal text-gray-400" x-text="'(' + (detail.attachments?.length ?? 0) + ')'"></span></p>
+                                <div class="grid grid-cols-2 gap-2" x-show="detail.attachments?.some((f) => f.image)">
+                                    <template x-for="file in (detail.attachments ?? []).filter((f) => f.image)" :key="file.id">
+                                        <a :href="file.url" target="_blank" rel="noopener" class="group relative block overflow-hidden rounded-xl border border-gray-200 bg-gray-50" :title="file.name">
+                                            <img :src="file.url" :alt="file.name" loading="lazy" class="aspect-[4/3] w-full object-cover transition group-hover:scale-[1.03]">
+                                            <span class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-2.5 pb-1.5 pt-5 text-[11px] font-medium text-white" x-text="file.name"></span>
+                                        </a>
+                                    </template>
+                                </div>
+                                <ul class="mt-2 space-y-1.5">
+                                    <template x-for="file in (detail.attachments ?? []).filter((f) => !f.image)" :key="file.id">
+                                        <li>
+                                            <a :href="file.url" target="_blank" rel="noopener" class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 transition hover:border-gray-300 hover:bg-gray-50">
+                                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase" :class="fileTone(file.ext)" x-text="file.ext"></span>
+                                                <span class="min-w-0 flex-1">
+                                                    <span class="block truncate font-medium text-gray-900" x-text="file.name"></span>
+                                                    <span class="block text-xs text-gray-500" x-text="file.size + (file.ext === 'pdf' ? ' · s\'ouvre dans le navigateur' : ' · à télécharger')"></span>
+                                                </span>
+                                                <svg class="h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+                                            </a>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+
                             {{-- Suivi --}}
                             <div x-show="detail.canManage" class="rounded-xl border border-gray-200 p-4">
                                 <p class="section-title mb-3">Suivi <span x-show="detail.recurring" class="normal-case tracking-normal text-gray-400">(cette date uniquement)</span></p>
@@ -380,6 +411,40 @@
                                 <label class="label" for="a-desc">Description <span class="font-normal text-gray-400">(facultatif)</span></label>
                                 <textarea id="a-desc" rows="3" class="input" x-model="form.description" placeholder="Objectif, programme, besoins…"></textarea>
                             </div>
+
+                            {{-- Pièces jointes --}}
+                            <div>
+                                <p class="label">Pièces jointes <span class="font-normal text-gray-400">(facultatif · {{ \App\Models\PtaAttachment::MAX_FILES }} au plus, 10 Mo chacune)</span></p>
+                                <ul class="mb-2 space-y-1.5" x-show="files.existing.length || files.added.length">
+                                    <template x-for="file in files.existing" :key="'e' + file.id">
+                                        <li class="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm" :class="files.removed.includes(file.id) && 'opacity-50'">
+                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[9px] font-bold uppercase" :class="fileTone(file.ext)" x-text="file.ext"></span>
+                                            <span class="min-w-0 flex-1 truncate" :class="files.removed.includes(file.id) && 'line-through'" x-text="file.name"></span>
+                                            <span class="text-xs text-gray-400" x-text="file.size"></span>
+                                            <button type="button" class="btn-ghost btn-sm" @click="toggleRemove(file.id)"
+                                                    x-text="files.removed.includes(file.id) ? 'Garder' : 'Retirer'"></button>
+                                        </li>
+                                    </template>
+                                    <template x-for="(file, i) in files.added" :key="'n' + i + file.name">
+                                        <li class="flex items-center gap-3 rounded-lg border border-brand-200 bg-brand-50/40 px-3 py-2 text-sm">
+                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[9px] font-bold uppercase" :class="fileTone(extOf(file.name))" x-text="extOf(file.name)"></span>
+                                            <span class="min-w-0 flex-1 truncate" x-text="file.name"></span>
+                                            <span class="text-xs text-gray-400" x-text="sizeOf(file.size)"></span>
+                                            <button type="button" class="btn-ghost btn-sm" @click="files.added.splice(i, 1)">Retirer</button>
+                                        </li>
+                                    </template>
+                                </ul>
+                                <label x-show="fileSlots() > 0"
+                                       @dragover.prevent="files.drag = true" @dragleave.prevent="files.drag = false" @drop.prevent="files.drag = false; addFiles($event.dataTransfer.files)"
+                                       :class="files.drag ? 'border-brand-400 bg-brand-50/50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50/60'"
+                                       class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3 text-sm text-gray-600 transition">
+                                    <svg class="h-5 w-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13"/></svg>
+                                    <span><span class="font-medium text-brand-700">Joindre un fichier</span> ou glissez-le ici <span class="block text-xs text-gray-400">PDF, image, Word, Excel, PowerPoint</span></span>
+                                    <input type="file" multiple class="hidden" accept="{{ collect(\App\Models\PtaAttachment::EXTENSIONS)->map(fn ($e) => '.'.$e)->join(',') }}"
+                                           @change="addFiles($event.target.files); $event.target.value = ''">
+                                </label>
+                                <p class="error" x-show="errors.files" x-text="errors.files"></p>
+                            </div>
                         </div>
 
                         <div class="flex items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-6 py-4">
@@ -448,6 +513,10 @@
                         <p class="flex items-start gap-2" x-show="hover.recurrenceLabel">
                             <svg class="mt-px h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                             <span x-text="hover.recurrenceLabel"></span>
+                        </p>
+                        <p class="flex items-start gap-2 font-medium text-brand-700" x-show="hover.attachments?.length">
+                            <svg class="mt-px h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13"/></svg>
+                            <span x-text="hover.attachments?.length > 1 ? hover.attachments.length + ' pièces jointes' : '1 pièce jointe'"></span>
                         </p>
                     </div>
                     <div class="mt-3 flex items-center gap-2 border-t border-gray-100 pt-3">
@@ -582,6 +651,7 @@
                 formOpen: false,
                 editingId: null,
                 form: emptyForm(),
+                files: { existing: [], added: [], removed: [], drag: false },
                 errors: {},
                 busy: false,
                 toast: '',
@@ -909,6 +979,7 @@
                     this.editingId = null;
                     this.errors = {};
                     this.form = emptyForm(date ?? today());
+                    this.files = { existing: [], added: [], removed: [], drag: false };
                     if (endDate) this.form.end_date = endDate;
                     if (time) { this.form.all_day = false; this.form.start_time = time; this.form.end_time = this.addHour(time); }
                     this.detail = null;
@@ -918,6 +989,7 @@
 
                 openEdit() {
                     const f = this.detail.form;
+                    this.files = { existing: [...(this.detail.attachments ?? [])], added: [], removed: [], drag: false };
                     this.editingId = this.detail.activityId;
                     this.errors = {};
                     this.form = { ...emptyForm(), ...f,
@@ -969,6 +1041,42 @@
                     } finally { this.busy = false; }
                 },
 
+                // ---- Pièces jointes ----
+                extOf(name) { return (name.split('.').pop() || '').toLowerCase(); },
+                sizeOf(bytes) { return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`; },
+                fileTone(ext) {
+                    return { pdf: 'bg-red-50 text-red-600', doc: 'bg-blue-50 text-blue-700', docx: 'bg-blue-50 text-blue-700',
+                        xls: 'bg-emerald-50 text-emerald-700', xlsx: 'bg-emerald-50 text-emerald-700',
+                        ppt: 'bg-orange-50 text-orange-700', pptx: 'bg-orange-50 text-orange-700' }[ext] ?? 'bg-gray-100 text-gray-600';
+                },
+                fileSlots() { return config.maxFiles - (this.files.existing.length - this.files.removed.length) - this.files.added.length; },
+                addFiles(list) {
+                    this.errors.files = null;
+                    for (const file of Array.from(list)) {
+                        if (this.fileSlots() <= 0) { this.errors.files = `${config.maxFiles} pièces jointes au plus par activité.`; break; }
+                        if (!config.fileTypes.includes(this.extOf(file.name))) { this.errors.files = `« ${file.name} » : format non accepté.`; continue; }
+                        if (file.size > config.maxFileKb * 1024) { this.errors.files = `« ${file.name} » dépasse 10 Mo.`; continue; }
+                        this.files.added.push(file);
+                    }
+                },
+                toggleRemove(id) {
+                    this.files.removed = this.files.removed.includes(id) ? this.files.removed.filter((x) => x !== id) : [...this.files.removed, id];
+                },
+                async syncFiles(activityId) {
+                    const csrf = document.querySelector('meta[name=csrf-token]').content;
+                    for (const id of this.files.removed) {
+                        await fetch(`${config.attachmentsUrl}/${id}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } });
+                    }
+                    if (!this.files.added.length) return true;
+                    const body = new FormData();
+                    this.files.added.forEach((file) => body.append('files[]', file));
+                    const res = await fetch(`${config.baseUrl}/${activityId}/pieces-jointes`, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body });
+                    if (res.ok) return true;
+                    const data = await res.json().catch(() => ({}));
+                    this.notify(Object.values(data.errors ?? {})[0]?.[0] ?? "Les pièces jointes n'ont pas pu être envoyées.");
+                    return false;
+                },
+
                 async saveActivity() {
                     this.errors = {};
                     const payload = { ...this.form,
@@ -981,8 +1089,10 @@
                         ? await this.request(`${config.baseUrl}/${this.editingId}`, 'PUT', payload)
                         : await this.request(config.storeUrl, 'POST', payload);
                     if (!data) return;
+                    this.busy = true;
+                    const filesOk = await this.syncFiles(this.editingId ?? data.id).finally(() => this.busy = false);
                     this.formOpen = false;
-                    this.notify(data.message);
+                    if (filesOk) this.notify(data.message);
                     this.refresh();
                 },
 
